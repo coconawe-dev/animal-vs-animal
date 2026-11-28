@@ -1792,7 +1792,7 @@ window.addEventListener('pointercancel', endMouseFire);
       e.preventDefault();
       e.stopPropagation();
       joyPid = e.pointerId;
-      zone.setPointerCapture?.(e.pointerId);
+      try { zone.setPointerCapture?.(e.pointerId); } catch (err) { /* 캐처를 못 해도 window 리스너가 추적한다 */ }
       apply(e);
     }, { passive: false });
     // 조이스틱을 잡은 손가락은 다른 손가락이 공격/스킬 버튼을 눌러도 계속 추적한다.
