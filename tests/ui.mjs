@@ -478,6 +478,15 @@ check($$('#challenge-list .stage.cleared').length === 6, '6단계 모두 클리�
   check($('#possess-skill-cd').textContent.includes('포효'), '쿨타임 종료 후 스킬 이름 표시');
   check(!$('#btn-possess-skill').classList.contains('cooling'), '쿨타임 종료 표시');
 
+  // ── pointerId 회귀: iPad 멀티터치에서 조이스틱·공격을 동시에 잡아도 서로 끊지 않는다 ──
+  const ptr = (type, pointerId, bubbles = true) => {
+    const ev = new dom.window.Event(type, { bubbles, cancelable: true });
+    Object.defineProperty(ev, 'pointerId', { value: pointerId });
+    return ev;
+  };
+  const attackBtn = $('#btn-possess-attack');
+  const skillBtn = $('#btn-possess-skill');
+
   $('#btn-possess-attack').dispatchEvent(new dom.window.Event('pointerdown'));
   check(calls.attack === 1, '공격 버튼 누름');
   // 조이스틱을 잡은 채로 공격해도, 손가락이 조금 미끄러져도 공격이 끊기지 않는다
@@ -485,12 +494,48 @@ check($$('#challenge-list .stage.cleared').length === 6, '6단계 모두 클리�
   check(calls.attackOff === 0, '버튼에서 살짝 벗어나도 공격 유지 (pointerleave 무시)');
   $('#btn-possess-attack').dispatchEvent(new dom.window.Event('pointerup'));
   check(calls.attackOff === 1, '공격 버튼 뗌');
-  $('#btn-possess-attack').dispatchEvent(new dom.window.Event('lostpointercapture'));
-  check(calls.attackOff === 2, '포인터 캐처를 잃어도 공격 해제');
-  $('#btn-possess-skill').dispatchEvent(new dom.window.Event('pointerdown'));
-  check(calls.skill === 1, '스킬 버튼 누름');
-  $('#btn-possess-skill').dispatchEvent(new dom.window.Event('pointerup'));
-  check(calls.skillOff === 1, '스킬 버튼 뗌');
+
+  // ① 포인터 캐처를 잃어도(lostpointercapture) 공격·스킬 홀드는 유지된다
+  attackBtn.dispatchEvent(ptr('pointerdown', 11));
+  check(calls.attack === 2, '공격 버튼 누름 (터치 포인터 11)');
+  check(attackBtn.classList.contains('held'), '공격 버튼 held 표시');
+  attackBtn.dispatchEvent(ptr('lostpointercapture', 11));
+  check(calls.attackOff === 1, 'lostpointercapture 로는 공격이 끊기지 않는다 (캡처만 잃음)');
+  check(attackBtn.classList.contains('held'), '캡처를 잃어도 held 표시 유지');
+
+  // ② 다른 손가락(조이스틱 12)이 떨어져도 공격은 유지된다
+  window.dispatchEvent(ptr('pointerup', 12));
+  document.body.dispatchEvent(ptr('pointerup', 12));
+  check(calls.attackOff === 1, '다른 손가락이 떼져도 공격 유지 (멀티터치)');
+  check(attackBtn.classList.contains('held'), '다른 손가락이 떼져도 held 유지');
+
+  // ③ 공격을 잡은 그 손가락이 떼지면 그때만 해제된다 (버튼 밖에서 떼도 window 가 받는다)
+  document.body.dispatchEvent(ptr('pointerup', 11));
+  check(calls.attackOff === 2, '공격을 잡은 손가락이 떼면 해제 (버튼 밖에서 떼도)');
+  check(!attackBtn.classList.contains('held'), '해제 시 held 표시 제거');
+
+  // ④ 조이스틱 + 공격 + 스킬 삼중 터치: 각자 자기 손가락에만 반응
+  attackBtn.dispatchEvent(ptr('pointerdown', 21));
+  skillBtn.dispatchEvent(ptr('pointerdown', 22));
+  check(calls.attack === 3 && calls.skill === 1, '공격·스킬 동시에 누름');
+  check(attackBtn.classList.contains('held') && skillBtn.classList.contains('held'), '두 버튼 모두 held');
+  skillBtn.dispatchEvent(ptr('lostpointercapture', 22));
+  check(calls.skillOff === 0, '스킬도 캡처를 잃어도 유지');
+  document.body.dispatchEvent(ptr('pointerup', 22));
+  check(calls.skillOff === 1, '스킬 손가락만 떼면 스킬만 해제');
+  check(calls.attackOff === 2 && attackBtn.classList.contains('held'), '스킬을 떼도 공격은 계속 유지');
+  document.body.dispatchEvent(ptr('pointerup', 21));
+  check(calls.attackOff === 3, '공격 손가락을 떼면 공격 해제');
+
+  // ⑤ 조종을 끄면 붙잡고 있던 공격·스킬 상태도 확실히 비운다
+  attackBtn.dispatchEvent(ptr('pointerdown', 31));
+  skillBtn.dispatchEvent(ptr('pointerdown', 32));
+  const atkOn = calls.attack, skOn = calls.skill;
+  check(atkOn === 4 && skOn === 2, '조종 해제 전 공격·스킬 눌림');
+  ui.setPossess(false);
+  check(calls.attackOff === 4 && calls.skillOff === 2, '조종 해제 시 공격·스킬 홀드 초기화');
+  check(!attackBtn.classList.contains('held') && !skillBtn.classList.contains('held'), '조종 해제 시 held 표시 제거');
+  ui.setPossess(true, lionLike);
 
   $('#btn-release-possess').click();
   check(calls.release === 1, '❌ 조종 해제 콜백');

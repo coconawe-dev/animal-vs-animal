@@ -1394,6 +1394,9 @@ let skillQueued = false;
 const keys = new Set();
 const joy = { x: 0, y: 0 };
 let joyPid = null;
+// PC 마우스 클릭 공격 — 공격 버튼(터치)과 입력원을 따로 둬서 서로 끊지 않게 한다
+let mouseFire = false;
+let mouseFirePid = null;
 let lastCtlAt = 0;
 const POSSESS_KEYS = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
@@ -1424,10 +1427,16 @@ function possessionInput() {
   if (l > 1) { mx /= l; mz /= l; }
   return {
     mx, mz,
-    atk: fireHeld || keys.has('Space'),
+    atk: fireHeld || mouseFire || keys.has('Space'),
     sk: skillHeld || keys.has('KeyE') || keys.has('ShiftLeft') || keys.has('ShiftRight'),
     yaw: stage.cam.theta + Math.PI,
   };
+}
+
+// 조이스틱을 완전히 놓는다 — 추적 중인 손가락(joyPid)까지 지운다
+function endJoy() {
+  joyPid = null;
+  resetJoyKnob();
 }
 
 function resetJoyKnob() {
@@ -1475,7 +1484,9 @@ function exitPossession(quiet = false) {
   attackQueued = false;
   skillQueued = false;
   keys.clear();
-  resetJoyKnob();
+  mouseFire = false;
+  mouseFirePid = null;
+  endJoy();
   if (battle) {
     if (partyGuest()) app.party?.control(uid, { release: true });
     else releasePossession(battle, uid);
@@ -1735,16 +1746,28 @@ window.addEventListener('keydown', (e) => {
   sfx.init();
 });
 window.addEventListener('keyup', (e) => { keys.delete(e.code); });
-window.addEventListener('blur', () => { keys.clear(); fireHeld = false; skillHeld = false; });
+window.addEventListener('blur', () => {
+  keys.clear(); fireHeld = false; skillHeld = false;
+  mouseFire = false; mouseFirePid = null;
+});
 
 // PC: 왼쪽 클릭 = 공격 (조종 중)
+//  · 마우스 클릭만 mouseFire 로 따로 기억한다. 다른 손가락이 떼졌다고(window pointerup) 끊기지 않게
+//    해당 클릭 포인터가 떨어질 때만 해제한다.
 canvas.addEventListener('pointerdown', (e) => {
   if (possessUid != null && e.pointerType === 'mouse' && e.button === 0) {
-    fireHeld = true;
+    mouseFire = true;
+    mouseFirePid = e.pointerId;
     sfx.init();
   }
 }, { passive: true });
-window.addEventListener('pointerup', () => { fireHeld = false; });
+const endMouseFire = (e) => {
+  if (mouseFirePid != null && e.pointerId !== mouseFirePid) return;
+  mouseFire = false;
+  mouseFirePid = null;
+};
+window.addEventListener('pointerup', endMouseFire);
+window.addEventListener('pointercancel', endMouseFire);
 
 // 터치: 왼쪽 아래 가상 조이스틱
 {
@@ -1781,13 +1804,15 @@ window.addEventListener('pointerup', () => { fireHeld = false; });
     };
     const end = (e) => {
       if (joyPid == null || joyPid !== e.pointerId) return;
-      joyPid = null;
-      resetJoyKnob();
+      endJoy();
     };
     zone.addEventListener('pointermove', steer, { passive: false });
+    // ⚠️ lostpointercapture 로는 절대 놓지 않는다.
+    //    iPadOS Safari 는 두 번째 손가락(공격/스킬 버튼)이 포인터 캡처를 잡으면 첫 손가락의 캡처를 풀어버리는데,
+    //    그때 end 를 부르면 조종이 그 자리에서 멈춰 '조종이 말을 안 듣는' 현상이 됐다.
+    //    조이스틱은 조이스틱을 잡은 손가락이 실제로 떼질 때(pointerup/pointercancel)만 놓는다.
     zone.addEventListener('pointerup', end);
     zone.addEventListener('pointercancel', end);
-    zone.addEventListener('lostpointercapture', end);
     window.addEventListener('pointermove', steer, { passive: false });
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', end);

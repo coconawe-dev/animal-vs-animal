@@ -15,6 +15,7 @@ export class UI {
     this.hooks = hooks;
     this.logCount = 0;
     this.bannerNext = null;
+    this._holdResets = [];
 
     this.el = {
       topbar: $('#topbar'),
@@ -352,17 +353,37 @@ export class UI {
       if (!btn) return;
       // 포인터를 버튼이 붙잡는다 — 손가락이 조금 미끄러져도 공격/스킬 유지가 끊기지 않고,
       // 같은 손으로 조이스틱을 잡고 있어도(다른 포인터) 서로 방해하지 않는다
+      let activePid = null;
       const on = (e) => {
         e.preventDefault();
+        // 이미 다른 손가락이 이 버튼을 잡고 있으면 두 번째 손가락은 무시한다
+        if (activePid != null && e.pointerId != null && activePid !== e.pointerId) return;
+        activePid = e.pointerId != null ? e.pointerId : 0;
         try { btn.setPointerCapture?.(e.pointerId); } catch (err) { /* 포인터 캡처를 못 해도 입력은 그대로 */ }
         btn.classList.add('held');
         fn(true);
       };
-      const off = () => { btn.classList.remove('held'); fn(false); };
+      // 해제는 '이 버튼을 잡은 그 손가락'이 떼질 때만 일어난다.
+      //  · pointerId 를 받지 못하는 환경(구형·테스트)은 예전처럼 바로 해제한다
+      //  · 버튼 밖에서 손가락을 뗀 경우도 window 리스너가 받아 정상 해제한다
+      const off = (pid) => {
+        if (activePid == null) return;
+        if (pid != null && pid !== activePid) return;
+        activePid = null;
+        btn.classList.remove('held');
+        fn(false);
+      };
+      // 조종 해제·배틀 종료 시 붙잡힌 손가락 상태를 확실히 비운다
+      this._holdResets.push(() => off(null));
       btn.addEventListener('pointerdown', on);
-      btn.addEventListener('pointerup', off);
-      btn.addEventListener('pointercancel', off);
-      btn.addEventListener('lostpointercapture', off);
+      btn.addEventListener('pointerup', (e) => off(e.pointerId));
+      btn.addEventListener('pointercancel', (e) => off(e.pointerId));
+      // ⚠️ lostpointercapture 로는 해제하지 않는다.
+      //    iPadOS Safari 에서 두 번째 손가락(조이스틱/다른 버튼)이 캡처를 잡으면 첫 손가락의 캡처가 풀리는데,
+      //    그때 공격·스킬을 끊어버려 "입력이 먹통"이 됐다. 손가락이 실제로 떼질 때만 끊는다.
+      btn.addEventListener('lostpointercapture', (e) => { e.preventDefault?.(); });
+      window.addEventListener('pointerup', (e) => off(e.pointerId));
+      window.addEventListener('pointercancel', (e) => off(e.pointerId));
       btn.addEventListener('contextmenu', (e) => e.preventDefault());
     };
     hold(this.el.possessAttack, (v) => this.hooks.onAttackHold?.(v));
@@ -774,8 +795,10 @@ export class UI {
     if (on) {
       this.hideUnitAction();
       if (this.el.possessSkill) this.el.possessSkill.dataset.skill = unit?.def?.skill?.name || '스킬';
-    } else if (this.el.possessSkillCd) {
-      this.el.possessSkillCd.textContent = '';
+    } else {
+      // 조종을 끄면 공격·스킬을 붙잡고 있던 손가락 상태도 같이 비운다
+      this._holdResets.forEach((r) => r());
+      if (this.el.possessSkillCd) this.el.possessSkillCd.textContent = '';
     }
     this.updatePossess({ skillCd: 0, attackCd: 0 });
   }
