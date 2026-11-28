@@ -748,6 +748,22 @@ check(!$('#btn-fight').classList.contains('hidden'), '샌드박스에서는 배�
 ui.buildBattle(battle);
 check(!$('#score-bar').classList.contains('multi'), '2팀 점수 바');
 
+/* ── 회귀 가드: 포인터 캐처를 잃었다고 조종/공격 입력을 끊지 않는다 (iPad 터치 먹통의 원인) ── */
+{
+  const mainSrc = fs.readFileSync(path.join(root, 'src/main.js'), 'utf8');
+  const uiSrc = fs.readFileSync(path.join(root, 'src/ui.js'), 'utf8');
+  check(!/lostpointercapture'\s*,\s*end\b/.test(mainSrc),
+    '가상 조이스틱은 lostpointercapture 로 놓지 않는다 (pointerup·pointercancel 에서만)');
+  check(/window\.addEventListener\('pointerup',\s*end\)/.test(mainSrc),
+    '조이스틱은 window pointerup 으로도 놓인다 (버튼 밖에서 손가락을 떼도 해제)');
+  check(/function endJoy\(\)[\s\S]{0,80}joyPid = null/.test(mainSrc),
+    '조종 해제 시 joyPid 를 확실히 비우는 endJoy()');
+  check(/lostpointercapture'\s*,\s*off\b/.test(uiSrc) === false,
+    '공격·스킬 버튼도 lostpointercapture 로 해제하지 않는다');
+  check(/if \(joyPid == null \|\| joyPid !== e\.pointerId\) return;/.test(mainSrc),
+    '조이스틱 pointermove/pointerup 은 잡은 pointerId 만 따른다');
+}
+
 console.log(`\nUI 검사 — PASS ${pass} · FAIL ${fails.length}`);
 if (fails.length) {
   fails.slice(0, 40).forEach((f) => console.log(' - ' + f));
