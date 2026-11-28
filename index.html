@@ -219,11 +219,18 @@
 </div>
 
 <script>
+  // 라이브 점검용 오류 수집 (배포 확인 때 window.__pickleErrors 로 읽는다)
+  window.__pickleErrors = [];
   window.addEventListener('error', function (e) {
+    window.__pickleErrors.push(String((e && e.message) || e));
     var el = document.getElementById('loader');
     if (!el || el.style.display === 'none') return;
     el.innerHTML = '<div class="loader-inner"><span>😵</span><b>게임을 불러오지 못했어요</b><small>'
       + String((e && e.message) || '').slice(0, 160) + '</small><small>새로고침 해 보세요.</small></div>';
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e && e.reason;
+    window.__pickleErrors.push('rejection: ' + String((r && (r.message || r)) || ''));
   });
 </script>
 <!-- ?v= 는 배포 후 브라우저 캐시(10분)에 옛 코드가 남지 않게 한다 -->
