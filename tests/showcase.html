@@ -71,11 +71,15 @@ const cols = 13;
 const rows = Math.ceil(CREATURES.length / cols);
 const spacing = 3.5;
 const rigs = [];
-CREATURES.forEach((def, i) => {
-  const col = i % cols;
-  const row = Math.floor(i / cols);
-  const x = (col - (cols - 1) / 2) * spacing;
-  const z = (row - (rows - 1) / 2) * 7.5;
+// ?ids=knight,archer… 로 특정 유닛만 나란히 확인할 수 있다 (모델 점검용)
+const idsParam = (new URLSearchParams(location.search).get('ids') || '').split(',').filter(Boolean);
+const list = idsParam.length ? CREATURES.filter((c) => idsParam.includes(c.id)) : CREATURES;
+const shown = Math.min(cols, list.length);
+list.forEach((def, i) => {
+  const col = i % shown;
+  const row = Math.floor(i / shown);
+  const x = (col - (shown - 1) / 2) * spacing;
+  const z = (row - (Math.ceil(list.length / shown) - 1) / 2) * 7.5;
   const rig = buildAnimalModel(def, i % 2 ? 'red' : 'blue');
   rig.group.position.set(x, 0, z);
   rig.group.rotation.y = 0.35;
@@ -87,7 +91,7 @@ CREATURES.forEach((def, i) => {
 });
 
 const from = Number(new URLSearchParams(location.search).get('from') || 0);
-const fx = (from + 2.5 - (cols - 1) / 2) * spacing;
+const fx = idsParam.length ? 0 : (from + 2.5 - (cols - 1) / 2) * spacing;
 camera.fov = 36;
 camera.position.set(fx, 4.8, 36);
 camera.lookAt(fx, 1.5, 0);
