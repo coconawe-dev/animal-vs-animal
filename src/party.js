@@ -63,6 +63,15 @@ const EV_FIELDS = {
   chainLightning: ['uid', 'x', 'z', 'y', 'x2', 'y2', 'z2'],
   healPulse: ['uid', 'x', 'z', 'r'],
   spikeHit: ['uid', 'x', 'z'],
+  // 전사 8종 연출
+  shieldCharge: ['uid', 'x', 'z', 'ang'],
+  lastGreatsword: ['uid', 'x', 'z', 'ang', 'r'],
+  goldWave: ['uid', 'x', 'z', 'x2', 'z2', 'ang', 'r'],
+  arrowVolley: ['uid', 'x', 'z', 'ang'],
+  shadowSlash: ['uid', 'x', 'z', 'ang'],
+  iaiSlash: ['uid', 'x', 'z', 'ang', 'len'],
+  volley: ['uid', 'x', 'z', 'y', 'kind', 'count', 'color'],
+  grenadeThrow: ['uid', 'x', 'z', 'tx', 'tz'],
 };
 const EV_CODES = Object.keys(EV_FIELDS);
 const EV_INDEX = Object.fromEntries(EV_CODES.map((k, i) => [k, i]));

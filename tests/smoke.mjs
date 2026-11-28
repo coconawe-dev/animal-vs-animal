@@ -1204,9 +1204,14 @@ for (const def of ELEMENT_GOLEMS.map((g) => CREATURE_BY_ID[g.id])) {
   check(!!rig.core && !!rig.coreMat, `[${def.id}] 원소 코어`);
   check(rig.arms && rig.arms.length === 2, `[${def.id}] 양팔`);
   check(rig.coreMat.emissiveIntensity > 0.3, `[${def.id}] 코어 발광`);
-  const before = rig.core.scale.x;
-  for (let i = 0; i < 90; i++) animateRig(rig, { dt: 1 / 60, moving: true, speed: 3, attack: i % 30 === 0 ? 1 : 0, skill: 0, hurt: 0, dead: false });
-  check(Math.abs(rig.core.scale.x - before) > 1e-4, `[${def.id}] 코어 박동 애니메이션`);
+  // 코어 박동: 한 프레임 값이 아니라 90프레임 동안의 변화 폭을 본다 (rig.t 초기값이 랜덤이라 한 순간 비교는 흔들린다)
+  let coreMin = Infinity, coreMax = -Infinity;
+  for (let i = 0; i < 90; i++) {
+    animateRig(rig, { dt: 1 / 60, moving: true, speed: 3, attack: i % 30 === 0 ? 1 : 0, skill: 0, hurt: 0, dead: false });
+    coreMin = Math.min(coreMin, rig.core.scale.x);
+    coreMax = Math.max(coreMax, rig.core.scale.x);
+  }
+  check(coreMax - coreMin > 1e-3, `[${def.id}] 코어 박동 애니메이션 (${(coreMax - coreMin).toFixed(4)})`);
   rig.group.updateMatrixWorld(true);
   let meshes = 0;
   const box = new THREE.Box3().setFromObject(rig.group);
@@ -1526,6 +1531,18 @@ for (const n of [3, 4]) {
   check(healPulse && healPulse.r === 9, '치유 파동 이벤트 압축');
   const spike = unpackEvent(packEvent({ type: 'spikeHit', uid: 5, x: 1, z: 2 }));
   check(spike && spike.uid === 5, '가시 피해 이벤트 압축');
+  // 전사 8종 연출 이벤트도 파티에서 동기화된다
+  const wave = unpackEvent(packEvent({ type: 'goldWave', uid: 7, x: 1, z: 2, x2: 5, z2: -2, ang: 0.4, r: 6.8 }));
+  check(wave && wave.type === 'goldWave' && Math.abs(wave.x2 - 5) < 0.02 && wave.r === 6.8, '황금 충격파 이벤트 압축');
+  const charge = unpackEvent(packEvent({ type: 'shieldCharge', uid: 7, x: 1, z: 2, ang: -0.5 }));
+  check(charge && charge.type === 'shieldCharge' && Math.abs(charge.ang + 0.5) < 0.02, '방패 돌격 이벤트 압축');
+  const volley = unpackEvent(packEvent({ type: 'volley', uid: 7, x: 1, z: 2, y: 1.45, kind: 'bullet', count: 10, color: 0xffe08a }));
+  check(volley && volley.type === 'volley' && volley.kind === 'bullet' && volley.count === 10, '다발 사격 이벤트 압축');
+  const grenade = unpackEvent(packEvent({ type: 'grenadeThrow', uid: 7, x: 1, z: 2, tx: 6, tz: -3 }));
+  check(grenade && grenade.type === 'grenadeThrow' && Math.abs(grenade.tx - 6) < 0.02, '수류탄 투척 이벤트 압축');
+  for (const t of ['lastGreatsword', 'arrowVolley', 'shadowSlash', 'iaiSlash']) {
+    check(!!unpackEvent(packEvent({ type: t, uid: 1, x: 1, z: 1, ang: 0.3, r: 3, len: 6 })), `[${t}] 파티 이벤트 등록`);
+  }
 }
 
 /* ── 4인 파티 루프백 ── */
