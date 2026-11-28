@@ -67,8 +67,8 @@ function label(text, x, y, z) {
   scene.add(sp);
 }
 
-const cols = 12;
-const rows = 2;
+const cols = 13;
+const rows = Math.ceil(CREATURES.length / cols);
 const spacing = 3.5;
 const rigs = [];
 CREATURES.forEach((def, i) => {

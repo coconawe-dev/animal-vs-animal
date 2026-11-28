@@ -132,6 +132,7 @@ export const CATEGORIES = [
   { id: 'animal', name: '동물', emoji: '🐾' },
   { id: 'dino', name: '공룡', emoji: '🦕' },
   { id: 'monster', name: '괴수', emoji: '👹' },
+  { id: 'warrior', name: '전사', emoji: '⚔️' },
   { id: 'item', name: '아이템', emoji: '💣' },
 ];
 
@@ -676,6 +677,126 @@ const MONSTER_LIST = [
   },
 ];
 
+/* ──────────────────────── 전사 · 인간형 로스터 (8종) ────────────────────────
+   기사(knight) · 마지막 전투기사(last_knight) 는 🛡️ 기사 카드 하나에서 고르는 변종이고,
+   궁수 · 닌자 · 사무라이 · 카우보이 · 군인 · 총잡이는 각자 카드를 가진다.
+   원거리 병사는 def.attackProj 로 기본 사격 투사체를 쏜다 (화살 · 총알).        */
+
+const WARRIOR_LIST = [
+  {
+    id: 'knight', name: '기사', short: '기사', emoji: '🛡️', cat: 'warrior', tier: 3, cost: 3, role: '근접 방어형',
+    hp: 180, atk: 17, spd: 3.4, range: 2.7, atkInterval: 1.0,
+    colors: { main: 0xb9c4d6, dark: 0x5d6675, accent: 0xd7b25a, belly: 0xe8eef8 },
+    scale: 1.0, size: 1.02, variantOf: 'knight_card',
+    desc: '은빛 투구와 판금 갑옷, 장검과 방패를 갖춘 기사. 방패로 정면을 막고 어깨로 밀어붙인다.',
+    skill: { kind: 'shieldCharge', name: '방패 돌격', icon: '🛡️', cd: 6.8, range: 9, power: 1.5, stun: 1.0, knock: 16, dash: 8.5, width: 2.4, armorUp: 0.2, armorTime: 4,
+      desc: '방패를 세우고 전방으로 돌진 — 닿은 적을 기절시키고 강하게 밀어낸다' },
+    passive: '방어력 22% · 넉백 저항',
+    armor: 0.22, kbResist: 0.4,
+  },
+  {
+    id: 'last_knight', name: '마지막 전투기사', short: '마지막 기사', emoji: '⚔️', cat: 'warrior', tier: 4, cost: 17, role: '보스 기사',
+    hp: 1700, atk: 76, spd: 3.0, range: 3.6, atkInterval: 1.25,
+    colors: { main: 0x33363d, dark: 0x16181c, accent: 0xffc23a, belly: 0x565b66 },
+    scale: 1.55, size: 1.75, variantOf: 'knight_card',
+    desc: '흑철에 황금을 두른 대갑옷, 뿔과 날개를 세운 투구, 몸집만 한 대검을 든 마지막 기사. 황금빛 망토가 발밑까지 흐른다.',
+    skill: { kind: 'lastGreatsword', name: '최후의 대검', icon: '⚔️', cd: 8.6, range: 8.2, radius: 6.8, power: 2.2, stun: 0.6, knock: 26, pierce: true,
+      desc: '대검을 내려쳐 광역 충격파 — 방어를 무시하고 강하게 밀어낸다' },
+    passive: '방어력 34% · 넉백 저항 88% · 황금 오라',
+    armor: 0.34, kbResist: 0.88,
+  },
+  {
+    id: 'archer', name: '궁수', emoji: '🏹', cat: 'warrior', tier: 2, cost: 3, role: '원거리 사수',
+    hp: 108, atk: 17, spd: 3.9, range: 8.2, atkInterval: 1.15, ranged: true,
+    attackProj: { kind: 'arrow', speed: 42, dmgMul: 1.0, knock: 1.4, color: 0xd8e8a0 },
+    colors: { main: 0x3f6b3a, dark: 0x1f3a1c, accent: 0x9a7a4a, belly: 0x6b9a5a },
+    scale: 1.0, size: 0.98,
+    desc: '초록 후드와 망토를 두르고 활을 든 사수. 등 뒤 화살통에서 화살을 뽑아 멀리서 꽂아 넣는다.',
+    skill: { kind: 'arrowVolley', name: '다발 사격', icon: '🏹', cd: 5.4, range: 11, power: 0.72, count: 5, spread: 0.16,
+      desc: '부채꼴로 화살 5발을 동시에 쏘아 뿌린다' },
+    passive: '거리를 유지하며 쏜다',
+    evasion: 0.06,
+  },
+  {
+    id: 'ninja', name: '닌자', emoji: '🥷', cat: 'warrior', tier: 3, cost: 5, role: '암살자',
+    hp: 168, atk: 24, spd: 5.6, range: 2.4, atkInterval: 0.62,
+    colors: { main: 0x2a2c36, dark: 0x12131a, accent: 0xb43a3a, belly: 0x4a4d5a },
+    scale: 1.0, size: 0.98,
+    desc: '검은 복면과 두건으로 얼굴을 가린 닌자. 수리검과 단검을 쥐고 그림처럼 미끄러진다.',
+    skill: { kind: 'shadowSlash', name: '그림자 일섬', icon: '🥷', cd: 4.8, range: 7.5, minRange: 0.7, power: 1.85, bleed: 3.6, bleedTime: 4, dash: 7, knock: 3,
+      desc: '그림자처럼 파고들어 베고 — 출혈을 남기며 빠져나온다' },
+    passive: '기본 회피 25%',
+    evasion: 0.25,
+  },
+  {
+    id: 'samurai', name: '사무라이', emoji: '⚔️', cat: 'warrior', tier: 3, cost: 6, role: '근접 딜러',
+    hp: 250, atk: 33, spd: 3.6, range: 2.9, atkInterval: 0.95,
+    colors: { main: 0x9a3a34, dark: 0x3a1512, accent: 0xe0c060, belly: 0xc9a86a },
+    scale: 1.05, size: 1.05,
+    desc: '뿔 장식 카부토와 붉은 갑옷, 카타나를 든 사무라이. 한 걸음에 베고 물러선다.',
+    skill: { kind: 'iaiSlash', name: '발도 일섬', icon: '🗡️', cd: 6.2, range: 8, power: 2.15, bleed: 4, bleedTime: 4, knock: 9, dash: 6.4, width: 2.6, pierce: true,
+      desc: '발도하듯 내달려 전방을 관통하는 검기를 남긴다' },
+    passive: '방어력 10%',
+    armor: 0.1, kbResist: 0.25,
+  },
+  {
+    id: 'cowboy', name: '카우보이', emoji: '🤠', cat: 'warrior', tier: 2, cost: 4, role: '원거리 총잡이',
+    hp: 150, atk: 20, spd: 3.7, range: 8.0, atkInterval: 0.85, ranged: true,
+    attackProj: { kind: 'bullet', speed: 46, dmgMul: 0.95, knock: 2.0, color: 0xffd98a },
+    colors: { main: 0x8a6a44, dark: 0x4a3218, accent: 0xd8c8a0, belly: 0xbfa882 },
+    scale: 1.0, size: 1.0,
+    desc: '챙 넓은 카우보이 모자에 조끼, 허리엔 리볼버. 툭툭 쏘고는 다시 장전한다.',
+    skill: { kind: 'sixShooter', name: '6연발 속사', icon: '🔫', cd: 5.0, range: 9.5, power: 0.62, count: 6, spread: 0.06,
+      desc: '리볼버 6연발을 순식간에 퍼붓는다' },
+    passive: '빠른 연사',
+    evasion: 0.05,
+  },
+  {
+    id: 'soldier', name: '군인', emoji: '🪖', cat: 'warrior', tier: 3, cost: 5, role: '원거리 제압',
+    hp: 220, atk: 21, spd: 3.2, range: 9.5, atkInterval: 0.7, ranged: true,
+    attackProj: { kind: 'bullet', speed: 52, dmgMul: 0.85, knock: 1.2, color: 0xfff0b0 },
+    colors: { main: 0x556b3a, dark: 0x2f3a20, accent: 0x7f8a5a, belly: 0x9aa878 },
+    scale: 1.02, size: 1.02,
+    desc: '철모를 쓰고 군복을 입은 보병. 돌격소총을 연사하고, 뭉친 적에게 수류탄을 던진다.',
+    skill: { kind: 'grenadeToss', name: '수류탄 투척', icon: '💣', cd: 5.6, range: 11, power: 1.75, radius: 3.4, knock: 18, stun: 0.5,
+      desc: '수류탄을 던져 착탄 지점에서 광역 폭발 — 넉백과 짧은 기절' },
+    passive: '단단한 군복 · 넉백 저항',
+    kbResist: 0.3,
+  },
+  {
+    id: 'gunslinger', name: '총잡이', emoji: '🔫', cat: 'warrior', tier: 3, cost: 6, role: '쌍권총 사수',
+    hp: 240, atk: 26, spd: 3.8, range: 8.5, atkInterval: 0.6, ranged: true, evasion: 0.1,
+    attackProj: { kind: 'bullet', speed: 50, dmgMul: 0.8, knock: 1.0, color: 0xffe08a },
+    colors: { main: 0x2a2a30, dark: 0x131318, accent: 0x8fa8b8, belly: 0x4a4a56 },
+    scale: 1.02, size: 1.02,
+    desc: '검은 코트를 휘날리며 고글과 모자를 쓴 총잡이. 양손의 권총을 번갈아 난사한다.',
+    skill: { kind: 'dualFanFire', name: '쌍권총 난사', icon: '🔫', cd: 5.6, range: 10, power: 0.55, count: 10, spread: 0.3,
+      desc: '양손 권총으로 부채꼴 다연발 사격을 퍼붓는다' },
+    passive: '기본 회피 10% · 빠른 연사',
+    evasion: 0.1,
+  },
+];
+
+/* 기사 선택 (🛡️ 기사 카드 하나 → 그냥 기사 · 마지막 전투기사 버튼) */
+export const KNIGHT_OPTIONS = [
+  { id: 'knight', label: '기사', emoji: '🛡️', cost: 3, note: '방패 돌격', color: '#b9c4d6' },
+  { id: 'last_knight', label: '마지막 전투기사', emoji: '⚔️', cost: 17, note: '최후의 대검', color: '#ffc23a' },
+];
+export const KNIGHT_IDS = KNIGHT_OPTIONS.map((k) => k.id);
+
+// 🛡️ 기사 카드 (스스로는 배치되지 않고, 그냥 기사 / 마지막 전투기사 중 하나를 골라 배치한다)
+export const KNIGHT_CARD = {
+  id: 'knight_card', name: '기사', short: '기사', emoji: '🛡️', cat: 'warrior', tier: 3, cost: 3,
+  role: '기사단', cardOnly: true, variants: KNIGHT_IDS, badge: '2종',
+  hp: 180, atk: 17, spd: 3.4, range: 2.7, atkInterval: 1.0, armor: 0.22, kbResist: 0.4,
+  colors: { main: 0xb9c4d6, dark: 0x5d6675, accent: 0xd7b25a, belly: 0xe8eef8 },
+  scale: 1.0, size: 1.02,
+  desc: '은빛 갑옷의 기사. 아래에서 그냥 기사(3) 또는 마지막 전투기사(17)를 골라 배치한다.',
+  skill: { kind: 'shieldCharge', name: '기사 선택', icon: '🎨', cd: 6.8, range: 9, power: 1.5,
+    desc: '기사를 고르면 그 기사로 배치됩니다' },
+  passive: '방어력 22% · 넉백 저항',
+};
+
 /* 샌즈 페이즈 선택 (유닛 카드 하나 → 1·2·3페이즈 버튼) */
 export const SANS_PHASES = [
   { id: 'sans', phase: 1, label: '1페이즈', cost: 15, note: '기본 샌즈' },
@@ -707,7 +828,7 @@ export const GOLEM_CARD = {
     desc: '원소를 고르면 그 원소의 골렘으로 배치됩니다' },
   passive: '바위 몸 · 넉백 저항 75%',
 };
-export const VARIANT_CARDS = [GOLEM_CARD];
+export const VARIANT_CARDS = [GOLEM_CARD, KNIGHT_CARD];
 
 // 유닛 카드에 하나로 묶어 보여줄 변종 (샌즈 1·2·3페이즈 · 원소 골렘 5원소)
 export function isVariant(def) {
@@ -725,6 +846,7 @@ export function variantOptionsOf(def) {
   const root = def.variantOf || def.id;
   if (root === 'sans') return SANS_PHASES;
   if (root === 'golem_elemental') return ELEMENT_GOLEMS;
+  if (root === 'knight_card') return KNIGHT_OPTIONS;
   return null;
 }
 
@@ -818,7 +940,8 @@ const ITEM_LIST = [
 export const ANIMALS = ANIMAL_LIST;
 export const DINOS = DINO_LIST;
 export const MONSTERS = MONSTER_LIST;
-export const CREATURES = [...ANIMAL_LIST, ...DINO_LIST, ...MONSTER_LIST];
+export const WARRIORS = WARRIOR_LIST;
+export const CREATURES = [...ANIMAL_LIST, ...DINO_LIST, ...MONSTER_LIST, ...WARRIOR_LIST];
 export const ITEMS = ITEM_LIST;
 export const ITEM_BY_ID = Object.fromEntries(ITEM_LIST.map((a) => [a.id, a]));
 export const ITEM_IDS = ITEM_LIST.map((a) => a.id);
@@ -1112,6 +1235,19 @@ const PRESET_DATA = [
     blue: lineup('blue', ['shark', 'megalodon', 'mosasaurus', 'leviathan', 'stone_golem', 'dragon', 'goblin'], { x0: 5.4, dx: 2.8, dz: 3.1 }),
     red: lineup('red', ['lion', 'bear', 'tiger', 'triceratops', 'lion'], { x0: 5.4, dz: 3.0 }),
     arena: 'tundra',
+  },
+  {
+    id: 'knights-vs-gunners', name: '기사단 vs 총잡이 군단', emoji: '🛡️⚔️🔫',
+    desc: '기사 3·궁수 2·사무라이·마지막 전투기사 vs 총잡이 2·카우보이 2·군인 2·닌자 2',
+    blue: [
+      ...lineup('blue', ['knight', 'knight', 'knight', 'archer', 'archer', 'samurai'], { x0: 5.0, dx: 2.6, dz: 3.0 }),
+      P('last_knight', -9.6, 0),
+    ],
+    red: [
+      ...lineup('red', ['gunslinger', 'gunslinger', 'cowboy', 'cowboy', 'soldier', 'soldier'], { x0: 5.0, dx: 2.6, dz: 3.0 }),
+      ...cluster('ninja', 2, 'red', 'none', { x0: 8.4, per: 2, dz: 2.6 }),
+    ],
+    arena: 'canyon',
   },
 ];
 

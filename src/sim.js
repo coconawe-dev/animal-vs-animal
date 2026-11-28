@@ -412,12 +412,14 @@ function resolveCollisions(state, u) {
 function doAttack(state, u, t) {
   const w = u.weapon;
   u.attackTimer = intervalFor(u);
-  u.castLock = w.proj ? 0.18 : 0.34;
+  u.castLock = (w.proj || u.def.attackProj) ? 0.18 : 0.34;
   u.hitsLanded++;
   u.facing = Math.atan2(t.x - u.x, t.z - u.z);
 
   if (w.proj === 'laser') { fireLaser(state, u, t); return; }
   if (w.proj) { fireProjectile(state, u, t); return; }
+  // 유닛 고유 원거리 사격 (궁수 화살 · 카우보이/군인/총잡이 총알)
+  if (u.def.attackProj) { fireUnitShot(state, u, t); return; }
 
   emit(state, { type: 'attack', uid: u.uid, target: t.uid, ranged: !!u.def.ranged, weapon: 'none' });
   const dmg = u.atk * (0.9 + state.rng() * 0.2);
@@ -450,6 +452,57 @@ function fireProjectile(state, u, t) {
   emit(state, {
     type: 'shot', uid: u.uid, kind: w.proj, x: u.x, y: u.y + 1.55, z: u.z,
     tx: t.x, tz: t.z, color: w.color,
+  });
+}
+
+/* ─────────── 유닛 고유 사격 (def.attackProj) — 화살 · 총알 ─────────── */
+
+function fireUnitShot(state, u, t) {
+  const pj = u.def.attackProj;
+  const speed = pj.speed || 40;
+  const dx = t.x - u.x, dz = t.z - u.z;
+  const dd = Math.hypot(dx, dz) || 1;
+  const dmg = u.atk * (pj.dmgMul || 1) * (0.9 + state.rng() * 0.2);
+  const y = u.y + 1.45;
+  state.projectiles.push({
+    pid: state.nextPid++, kind: pj.kind || 'bullet', fromUid: u.uid, targetUid: t.uid, team: u.team,
+    x: u.x, y, z: u.z,
+    vx: (dx / dd) * speed, vz: (dz / dd) * speed, speed,
+    dmg, ttl: Math.min(2.2, dd / speed + 0.35),
+    aoe: pj.aoe || 0, knock: pj.knock || 0, color: pj.color || 0xffe08a,
+    x0: u.x, z0: u.z,
+  });
+  state.stats.shots++;
+  emit(state, {
+    type: 'shot', uid: u.uid, kind: pj.kind, x: u.x, y, z: u.z,
+    tx: t.x, tz: t.z, color: pj.color,
+  });
+}
+
+// 스킬용 다발 사격 — 부채꼴로 여러 발을 한 번에 발사한다 (화살 · 총알)
+function fireFanShots(state, u, target, opts) {
+  const count = Math.max(1, opts.count || 5);
+  const spread = opts.spread == null ? 0.15 : opts.spread;
+  const speed = opts.speed || 42;
+  const base = target ? Math.atan2(target.x - u.x, target.z - u.z) : u.facing;
+  const range = opts.range || 10;
+  const y = u.y + (opts.y || 1.45);
+  for (let i = 0; i < count; i++) {
+    const off = count === 1 ? 0 : (i / (count - 1) - 0.5) * 2 * spread;
+    const a = base + off + (state.rng() - 0.5) * 0.02;
+    state.projectiles.push({
+      pid: state.nextPid++, kind: opts.kind, fromUid: u.uid, targetUid: null, team: u.team,
+      x: u.x + Math.sin(a) * 0.6, y, z: u.z + Math.cos(a) * 0.6,
+      vx: Math.sin(a) * speed, vz: Math.cos(a) * speed, speed,
+      dmg: u.atk * (opts.power || 0.6), ttl: Math.min(2.4, range / speed + 0.45), aoe: 0,
+      knock: opts.knock == null ? 1.2 : opts.knock, color: opts.color || 0xffe08a,
+      x0: u.x, z0: u.z,
+    });
+  }
+  state.stats.shots++;
+  emit(state, {
+    type: 'volley', uid: u.uid, kind: opts.kind, count,
+    x: u.x, y, z: u.z, ang: base, color: opts.color || 0xffe08a,
   });
 }
 
@@ -512,8 +565,8 @@ function updateProjectiles(state, dt) {
       if (dist2(p.x, p.z, ob.x, ob.z) < ob.r * 0.85) { obstacleHit = true; break; }
     }
 
-    if (p.kind === 'rocket' || p.kind === 'egg') {
-      const boom = p.ttl <= 0 || outOfArena || obstacleHit || (p.kind === 'rocket' && (hitUnit || hitTarget));
+    if (p.kind === 'rocket' || p.kind === 'egg' || p.kind === 'grenade') {
+      const boom = p.ttl <= 0 || outOfArena || obstacleHit || ((p.kind === 'rocket' || p.kind === 'grenade') && (hitUnit || hitTarget));
       if (boom) {
         explode(state, p, p.x, p.z);
         state.projectiles.splice(i, 1);
@@ -534,7 +587,7 @@ function explode(state, p, x, z) {
   state.stats.explosions++;
   emit(state, { type: 'explosion', x, y: 0.8, z, r: p.aoe || 2.6, color: p.color || 0xff8a4a, uid: p.fromUid });
   const src = unitByUid(state, p.fromUid);
-  areaBurst(state, src, x, z, p.aoe || 2.6, p.dmg, 0.25, p.knock || 10, null, { launch: true });
+  areaBurst(state, src, x, z, p.aoe || 2.6, p.dmg, p.stun == null ? 0.25 : p.stun, p.knock || 10, null, { launch: true });
 }
 
 /* ─────────────────────────────── 대시/돌진 ─────────────────────────────── */
@@ -680,7 +733,7 @@ function coneBurst(state, u, radius, spread, dmg, opts = {}) {
     if (d > radius + 0.6) continue;
     const ang = Math.atan2(e.x - u.x, e.z - u.z);
     if (Math.abs(shortenAngle(ang - u.facing)) > spread) continue;
-    applyDamage(state, u, e, dmg, {});
+    applyDamage(state, u, e, dmg, opts.pierce ? { pierce: true } : {});
     if (opts.stun) stunUnit(state, e, opts.stun);
     if (opts.knock) knock(state, e, e.x - u.x, e.z - u.z, opts.knock);
     if (opts.bleed) addBleed(state, e, u, opts.bleed, opts.bleedTime || 3);
@@ -939,6 +992,28 @@ function tryCastSkill(state, u, target, d, opts = {}) {
     case 'gore':
     case 'hornCharge': {
       if (d > s.range || d < 2.2) return false;
+      break;
+    }
+    /* ── 전사 8종 ── */
+    case 'shieldCharge':
+    case 'iaiSlash': {
+      if (d > s.range || d < 1.6) return false;
+      break;
+    }
+    case 'lastGreatsword': {
+      const r = s.radius || u.range;
+      if (d > r + 1.6 || countEnemiesIn(state, u, r) < 1) return false;
+      break;
+    }
+    case 'arrowVolley':
+    case 'sixShooter':
+    case 'dualFanFire':
+    case 'grenadeToss': {
+      if (!target || d > s.range + 0.6) return false;
+      break;
+    }
+    case 'shadowSlash': {
+      if (d < (s.minRange || 0.7) || d > s.range) return false;
       break;
     }
     case 'chainStorm':
@@ -1426,6 +1501,108 @@ function tryCastSkill(state, u, target, d, opts = {}) {
       u.speedT = Math.max(u.speedT, s.speedTime);
       haste(u, s.haste, s.hasteTime);
       emit(state, { type: 'buff', uid: u.uid, kind: 'sprint' });
+      break;
+    }
+    /* ── 전사 8종 ── */
+    case 'shieldCharge': {
+      // 🛡️ 기사 — 방패를 세우고 돌진 (기절 + 강넉백 + 방어 강화)
+      const dist = s.dash || 8.5;
+      startDash(u, {
+        vx: (dirX / dirLen) * 17, vz: (dirZ / dirLen) * 17, dist,
+        width: s.width || 2.4, dmg: u.atk * s.power, stun: s.stun,
+        knock: s.knock, kind: 'shieldCharge',
+      });
+      if (s.armorUp) {
+        u.armorBuff = Math.max(u.armorBuff, s.armorUp);
+        u.armorT = s.armorTime || 4;
+      }
+      emit(state, { type: 'buff', uid: u.uid, kind: 'armor' });
+      emit(state, { type: 'shieldCharge', uid: u.uid, x: u.x, z: u.z, ang: u.facing });
+      emit(state, { type: 'quakeLine', x: u.x, z: u.z, dx: dirX / dirLen, dz: dirZ / dirLen, len: dist, kind: 'shieldCharge' });
+      break;
+    }
+    case 'lastGreatsword': {
+      // ⚔️ 마지막 전투기사 — 대검을 내려쳐 광역 충격파 (관통 + 강넉백)
+      if (target) u.facing = Math.atan2(target.x - u.x, target.z - u.z);
+      const r = s.radius || 6.8;
+      emit(state, { type: 'lastGreatsword', uid: u.uid, x: u.x, z: u.z, ang: u.facing, r });
+      coneBurst(state, u, r, Math.PI * 0.56, u.atk * s.power, {
+        pierce: !!s.pierce, stun: s.stun, knock: s.knock,
+      });
+      areaBurst(state, u, u.x, u.z, r * 0.55, u.atk * s.power * 0.35, 0, s.knock * 0.6, null, { launch: true });
+      const ex = u.x + Math.sin(u.facing) * r;
+      const ez = u.z + Math.cos(u.facing) * r;
+      emit(state, { type: 'goldWave', uid: u.uid, x: u.x, z: u.z, x2: ex, z2: ez, ang: u.facing, r });
+      emit(state, { type: 'quake', x: ex, z: ez, r: r * 0.8, big: true });
+      break;
+    }
+    case 'arrowVolley': {
+      // 🏹 궁수 — 부채꼴 화살 5발
+      fireFanShots(state, u, target, {
+        kind: 'arrow', count: s.count || 5, spread: s.spread || 0.16,
+        speed: 44, power: s.power, range: s.range, y: 1.35, color: 0xd8e8a0, knock: 1.4,
+      });
+      emit(state, { type: 'arrowVolley', uid: u.uid, x: u.x, z: u.z, ang: u.facing });
+      break;
+    }
+    case 'shadowSlash': {
+      // 🥷 닌자 — 그림자처럼 파고들어 베고 빠져나온다 (출혈 + 회피)
+      const dist = Math.min(s.dash || 7, Math.max(1.5, d - 0.4));
+      startDash(u, {
+        vx: (dirX / dirLen) * 24, vz: (dirZ / dirLen) * 24, dist,
+        width: 1.4, dmg: u.atk * s.power, bleed: s.bleed, bleedTime: s.bleedTime,
+        knock: s.knock, kind: 'shadowSlash',
+      });
+      u.dodgeBonus = Math.max(u.dodgeBonus, 0.3);
+      u.dodgeT = Math.max(u.dodgeT, 0.75);
+      emit(state, { type: 'shadowSlash', uid: u.uid, x: u.x, z: u.z, ang: u.facing });
+      break;
+    }
+    case 'iaiSlash': {
+      // ⚔️ 사무라이 — 발도 일섬: 전방을 관통하는 검기
+      const dist = Math.min(s.dash || 6.4, Math.max(2, d + 0.6));
+      startDash(u, {
+        vx: (dirX / dirLen) * 23, vz: (dirZ / dirLen) * 23, dist,
+        width: s.width || 2.6, dmg: u.atk * s.power, bleed: s.bleed, bleedTime: s.bleedTime,
+        knock: s.knock, kind: 'iaiSlash', pierce: !!s.pierce,
+      });
+      emit(state, { type: 'iaiSlash', uid: u.uid, x: u.x, z: u.z, ang: u.facing, len: dist });
+      emit(state, { type: 'quakeLine', x: u.x, z: u.z, dx: dirX / dirLen, dz: dirZ / dirLen, len: dist, kind: 'iaiSlash' });
+      break;
+    }
+    case 'sixShooter': {
+      // 🤠 카우보이 — 리볼버 6연발 속사
+      fireFanShots(state, u, target, {
+        kind: 'bullet', count: s.count || 6, spread: s.spread || 0.06,
+        speed: 54, power: s.power, range: s.range, y: 1.45, color: 0xffd98a, knock: 1.6,
+      });
+      break;
+    }
+    case 'grenadeToss': {
+      // 🪖 군인 — 수류탄을 던져 착탄 지점에서 광역 폭발
+      const gx = target ? target.x : u.x + (dirX / dirLen) * s.range * 0.7;
+      const gz = target ? target.z : u.z + (dirZ / dirLen) * s.range * 0.7;
+      const gdx = gx - u.x, gdz = gz - u.z;
+      const gd = Math.hypot(gdx, gdz) || 1;
+      const speed = 16;
+      state.projectiles.push({
+        pid: state.nextPid++, kind: 'grenade', fromUid: u.uid, targetUid: null, team: u.team,
+        x: u.x, y: u.y + 1.9, z: u.z,
+        vx: (gdx / gd) * speed, vz: (gdz / gd) * speed, speed,
+        dmg: u.atk * s.power, ttl: Math.min(2.4, gd / speed + 0.1),
+        aoe: s.radius || 3.4, knock: s.knock || 18, stun: s.stun == null ? 0.5 : s.stun,
+        color: 0x9ecf7a, x0: u.x, z0: u.z,
+      });
+      state.stats.shots++;
+      emit(state, { type: 'grenadeThrow', uid: u.uid, x: u.x, z: u.z, tx: gx, tz: gz });
+      break;
+    }
+    case 'dualFanFire': {
+      // 🔫 총잡이 — 양손 권총 부채꼴 난사
+      fireFanShots(state, u, target, {
+        kind: 'bullet', count: s.count || 10, spread: s.spread || 0.3,
+        speed: 50, power: s.power, range: s.range, y: 1.45, color: 0xffe08a, knock: 0.9,
+      });
       break;
     }
     default: break;

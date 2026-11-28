@@ -9,6 +9,7 @@ import {
   PARTY, TEAM_ORDER, TEAM_DEFS, teamDef, partyTeams, sectorBounds, clampToSector,
   ITEMS, ITEM_IDS, ITEM_BY_ID, PLACEABLES, ELEMENT_GOLEMS, ELEMENT_GOLEM_IDS, GOLEM_CARD,
   VARIANT_CARDS, variantOptionsOf, variantIdsOf, isVariant, isVariantCard,
+  WARRIORS, KNIGHT_CARD, KNIGHT_OPTIONS, KNIGHT_IDS,
 } from '../src/config.js';
 import {
   createBattle, step, simulate, battleSummary, mvpOf, applyDamage, aliveCount,
@@ -38,13 +39,16 @@ const P = (id, x, z, weapon = 'none') => ({ id, x, z, weapon });
 check(ANIMALS.length === 17, `동물 17종 (현재 ${ANIMALS.length})`);
 check(DINOS.length === 9, `공룡·거대종 9종 (현재 ${DINOS.length})`);
 check(MONSTERS.length === 17, `괴수·언데드 17종 (현재 ${MONSTERS.length})`);
-check(CREATURES.length === 43, `전체 43종 (현재 ${CREATURES.length})`);
+check(WARRIORS.length === 8, `전사·인간형 8종 (현재 ${WARRIORS.length})`);
+check(CREATURES.length === 51, `전체 51종 (현재 ${CREATURES.length})`);
 check(new Set(CREATURE_IDS).size === CREATURES.length, '유닛 id 중복 없음');
-check(CATEGORIES.length === 5, '카테고리 5개 (아이템 탭 추가)');
+check(CATEGORIES.length === 6, '카테고리 6개 (전사 탭 추가)');
+check(CATEGORIES.some((c) => c.id === 'warrior' && c.emoji === '⚔️' && c.name === '전사'), '⚔️ 전사 카테고리 탭');
 check(CATEGORIES.some((c) => c.id === 'item' && c.emoji === '💣' && c.name === '아이템'), '💣 아이템 카테고리 탭');
 check(creaturesOf('animal').length === 17 && creaturesOf('dino').length === 8 && creaturesOf('monster').length === 18, '카테고리별 분류 (17/8/18)');
+check(creaturesOf('warrior').length === 8 && creaturesOf('warrior').every((c) => c.cat === 'warrior'), '전사 카테고리 8종');
 check(creaturesOf('item').length === 5 && creaturesOf('item').every((i) => i.isStructure), '아이템 카테고리 5종');
-check(creaturesOf('all').length === PLACEABLES.length && PLACEABLES.length === 49, '전체 카테고리 49종 (43 + 아이템 5 + 원소 골렘 카드 1)');
+check(creaturesOf('all').length === PLACEABLES.length && PLACEABLES.length === 58, '전체 카테고리 58종 (51 + 아이템 5 + 변종 카드 2)');
 for (const id of ['zombie', 'skeleton', 'snake', 'hyena', 'drex']) {
   check(!!CREATURE_BY_ID[id], `기존 유닛 ${id} 등록`);
 }
@@ -111,7 +115,8 @@ check(CREATURE_BY_ID.mammoth.skill.kind === 'tuskQuake' && CREATURE_BY_ID.hydra.
   check(ELEMENT_GOLEMS.every((g) => CREATURE_BY_ID[g.id] && CREATURE_BY_ID[g.id].element === g.element), '원소 골렘 — 원소 표시');
   check(ELEMENT_GOLEM_IDS.every((id) => CREATURE_BY_ID[id].cost === 5), '원소 골렘 — 모두 코스트 5');
   check(ELEMENT_GOLEM_IDS.every((id) => CREATURE_BY_ID[id].variantOf === 'golem_elemental'), '원소 골렘 — 카드 하나로 묶임');
-  check(VARIANT_CARDS.length === 1 && VARIANT_CARDS[0].id === 'golem_elemental' && GOLEM_CARD.badge === '5원소', '원소 골렘 카드 배지 5원소');
+  check(VARIANT_CARDS.length === 2 && VARIANT_CARDS[0].id === 'golem_elemental' && VARIANT_CARDS[1].id === 'knight_card', '변종 카드 2장 (원소 골렘 · 기사)');
+  check(GOLEM_CARD.badge === '5원소' && KNIGHT_CARD.badge === '2종', '변종 카드 배지 (5원소 · 2종)');
   check(GOLEM_CARD.cardOnly === true && isVariantCard(GOLEM_CARD), '원소 골렘 카드는 선택용 껍데기');
   check(!CREATURES.some((c) => c.id === 'golem_elemental'), '카드는 유닛 목록에 없다');
   check(isVariant(CREATURE_BY_ID.golem_fire) && !isVariant(CREATURE_BY_ID.golem_elemental), '변종 표시');
@@ -138,6 +143,59 @@ check(CREATURE_BY_ID.mammoth.skill.kind === 'tuskQuake' && CREATURE_BY_ID.hydra.
 }
 check(['mammoth', 'hydra', 'king_kong', 'hero'].every((id) => CREATURE_BY_ID[id].cost <= PARTY.BUDGET), '신규 4종 모두 파티 예산 이내');
 
+/* ── 전사 8종 — 기사 선택 카드 + 궁수·닌자·사무라이·카우보이·군인·총잡이 ── */
+{
+  for (const id of KNIGHT_IDS.concat(['archer', 'ninja', 'samurai', 'cowboy', 'soldier', 'gunslinger'])) {
+    check(!!CREATURE_BY_ID[id], `전사 유닛 ${id} 등록`);
+  }
+  check(KNIGHT_OPTIONS.length === 2 && KNIGHT_IDS.join(',') === 'knight,last_knight', '기사 선택지 2종 (기사 · 마지막 전투기사)');
+  check(KNIGHT_CARD.cardOnly === true && isVariantCard(KNIGHT_CARD), '🛡️ 기사 카드는 선택용 껍데기');
+  check(!CREATURES.some((c) => c.id === 'knight_card'), '기사 카드는 유닛 목록에 없다');
+  check(variantOptionsOf(CREATURE_BY_ID.knight_card).length === 2
+    && variantIdsOf(CREATURE_BY_ID.knight_card).join(',') === 'knight,last_knight', '기사 카드 → 두 선택지');
+  check(variantOptionsOf(CREATURE_BY_ID.knight) === variantOptionsOf(CREATURE_BY_ID.knight_card), '기사에서도 선택 바 유지');
+  check(CREATURE_BY_ID.knight.variantOf === 'knight_card' && CREATURE_BY_ID.last_knight.variantOf === 'knight_card', '두 기사는 카드 하나로 묶임');
+  const emptyKnight = [];
+  const cardRes = placeUnits(emptyKnight, { id: 'knight_card', team: 'blue', x: -10, z: 0 });
+  check(cardRes.added.length === 0 && cardRes.skipped === 'card', '기사 카드는 직접 배치되지 않는다');
+  const placedKnight = [];
+  const kRes = placeUnits(placedKnight, { id: 'last_knight', team: 'blue', x: -10, z: 0 });
+  check(kRes.added.length === 1 && placedKnight[0].id === 'last_knight', '기사 선택 후 배치');
+
+  check(CREATURE_BY_ID.knight.cost === 3 && CREATURE_BY_ID.knight.cat === 'warrior', '기사 — 코스트 3 전사');
+  check(CREATURE_BY_ID.knight.armor === 0.22 && CREATURE_BY_ID.knight.skill.kind === 'shieldCharge', '기사 — 방어 22% · 방패 돌격');
+  check(CREATURE_BY_ID.last_knight.cost === 17, '마지막 전투기사 — 코스트 17');
+  check(CREATURE_BY_ID.last_knight.cost > CREATURE_BY_ID.king_kong.cost
+    && CREATURE_BY_ID.last_knight.cost > CREATURE_BY_ID.hero.cost
+    && CREATURE_BY_ID.last_knight.cost < CREATURE_BY_ID.strong_chicken.cost, '마지막 전투기사 — 킹콩·영웅보다 높고 강하닭 아래');
+  check(CREATURE_BY_ID.last_knight.hp >= 1650 && CREATURE_BY_ID.last_knight.hp <= 1750, `마지막 전투기사 — HP 보스급 (${CREATURE_BY_ID.last_knight.hp})`);
+  check(CREATURE_BY_ID.last_knight.atk >= 74 && CREATURE_BY_ID.last_knight.atk <= 80, `마지막 전투기사 — ATK 74~80 (${CREATURE_BY_ID.last_knight.atk})`);
+  check(CREATURE_BY_ID.last_knight.armor === 0.34 && CREATURE_BY_ID.last_knight.kbResist >= 0.85, '마지막 전투기사 — 방어 34% · 넉백 저항');
+  check(CREATURE_BY_ID.last_knight.skill.kind === 'lastGreatsword' && CREATURE_BY_ID.last_knight.skill.pierce === true
+    && CREATURE_BY_ID.last_knight.skill.knock >= 20 && CREATURE_BY_ID.last_knight.skill.radius >= 5,
+    '마지막 전투기사 — 최후의 대검 (관통 · 강넉백 · 광역)');
+
+  check(CREATURE_BY_ID.archer.cost === 3 && CREATURE_BY_ID.archer.ranged === true
+    && CREATURE_BY_ID.archer.attackProj.kind === 'arrow', '궁수 — 코스트 3 · 화살 사격');
+  check(CREATURE_BY_ID.archer.skill.kind === 'arrowVolley' && CREATURE_BY_ID.archer.skill.count === 5, '궁수 — 다발 사격 5발');
+  check(CREATURE_BY_ID.ninja.cost === 5 && CREATURE_BY_ID.ninja.evasion === 0.25 && CREATURE_BY_ID.ninja.skill.kind === 'shadowSlash'
+    && CREATURE_BY_ID.ninja.skill.bleed > 0, '닌자 — 회피 25% · 그림자 일섬(출혈)');
+  check(CREATURE_BY_ID.samurai.cost === 6 && CREATURE_BY_ID.samurai.skill.kind === 'iaiSlash'
+    && CREATURE_BY_ID.samurai.skill.pierce === true && CREATURE_BY_ID.samurai.skill.bleed > 0, '사무라이 — 발도 일섬(관통·출혈)');
+  check(CREATURE_BY_ID.cowboy.cost === 4 && CREATURE_BY_ID.cowboy.ranged === true
+    && CREATURE_BY_ID.cowboy.attackProj.kind === 'bullet' && CREATURE_BY_ID.cowboy.skill.kind === 'sixShooter'
+    && CREATURE_BY_ID.cowboy.skill.count === 6, '카우보이 — 리볼버 사격 · 6연발');
+  check(CREATURE_BY_ID.soldier.cost === 5 && CREATURE_BY_ID.soldier.ranged === true
+    && CREATURE_BY_ID.soldier.skill.kind === 'grenadeToss' && CREATURE_BY_ID.soldier.skill.radius > 0
+    && CREATURE_BY_ID.soldier.skill.knock > 0, '군인 — 소총 사격 · 수류탄(광역·넉백)');
+  check(CREATURE_BY_ID.gunslinger.cost === 6 && CREATURE_BY_ID.gunslinger.ranged === true
+    && CREATURE_BY_ID.gunslinger.skill.kind === 'dualFanFire' && CREATURE_BY_ID.gunslinger.skill.count >= 8,
+    '총잡이 — 쌍권총 난사');
+  check(['archer', 'cowboy', 'soldier', 'gunslinger'].every((id) => CREATURE_BY_ID[id].range >= 7), '원거리 전사 4종 사거리');
+  check(WARRIORS.every((w) => w.cost <= PARTY.BUDGET), '전사 8종 모두 파티 예산 이내');
+  check(CREATURE_BY_ID.knight_card.cost === 3 && KNIGHT_OPTIONS.every((o) => o.cost === CREATURE_BY_ID[o.id].cost), '기사 카드·선택지 코스트 일치');
+}
+
 const SKILL_KINDS = new Set([
   'roar', 'pounce', 'charge', 'slam', 'pack', 'dive', 'chomp', 'gore', 'evade', 'smash', 'sprint', 'gore2',
   'crunch', 'sailSlash', 'hornCharge', 'packPounce', 'flame', 'titanSlam',
@@ -146,11 +204,12 @@ const SKILL_KINDS = new Set([
   'featherStorm', 'gasterBlast',
   'tuskQuake', 'tripleVenom', 'kongQuake', 'heroPunch',
   'fireNova', 'tidalCrush', 'vineGrasp', 'chainStorm', 'frostStorm',
+  'shieldCharge', 'lastGreatsword', 'arrowVolley', 'shadowSlash', 'iaiSlash', 'sixShooter', 'grenadeToss', 'dualFanFire',
 ]);
 for (const a of CREATURES) {
   const tag = `[${a.id}]`;
   check(!!a.name && !!a.emoji, `${tag} 이름/이모지`);
-  check(['animal', 'dino', 'monster'].includes(a.cat), `${tag} 카테고리`);
+  check(['animal', 'dino', 'monster', 'warrior'].includes(a.cat), `${tag} 카테고리`);
   check(a.hp > 30 && a.atk > 5 && a.spd > 1 && a.range >= 1.5, `${tag} 능력치 양수`);
   check(a.tier >= 1 && a.tier <= 4 && a.cost >= 1, `${tag} tier/cost`);
   check(a.atkInterval >= 0.4 && a.atkInterval <= 2, `${tag} 공격 간격`);
@@ -162,7 +221,7 @@ for (const a of CREATURES) {
   }
   check(powerOf(a) > 0, `${tag} 전투력 계산`);
 }
-check(new Set(CREATURES.map((a) => a.skill.kind)).size === 41, '서로 다른 스킬 41가지');
+check(new Set(CREATURES.map((a) => a.skill.kind)).size === 49, '서로 다른 스킬 49가지');
 
 check(WEAPONS.length === 5, '무기 5종');
 check(WEAPON_BY_ID.none && WEAPON_BY_ID.gatling && WEAPON_BY_ID.rocket && WEAPON_BY_ID.laser && WEAPON_BY_ID.shield, '무기 id');
@@ -208,6 +267,11 @@ check(PRESETS.some((p) => p.id === 'new-units-2026'
   && ['mammoth', 'hydra', 'king_kong', 'hero'].every((id) => p.blue.some((q) => q.id === id))), '신규 4종 쇼케이스 프리셋');
 check(PRESETS.some((p) => p.id === 'elemental-golems' && p.blue.length === 5
   && ['golem_fire', 'golem_water', 'golem_grass', 'golem_electric', 'golem_ice'].every((id) => p.blue.some((q) => q.id === id))), '원소 골렘 5종 쇼케잍 프리셋');
+check(PRESETS.some((p) => p.id === 'knights-vs-gunners'
+  && p.blue.some((q) => q.id === 'last_knight')
+  && ['knight', 'archer', 'samurai'].every((id) => p.blue.some((q) => q.id === id))
+  && ['gunslinger', 'cowboy', 'soldier', 'ninja'].every((id) => p.red.some((q) => q.id === id))),
+  '기사단 vs 총잡이 군단 프리셋');
 const mega = PRESETS.find((p) => p.id === 'mega-swarm');
 check(!!mega && mega.blue.length === 50 && mega.red.length === 50, '100마리 대난전 프리셋 (50 vs 50)');
 
@@ -352,7 +416,7 @@ for (const blue of CREATURE_IDS) {
   }
 }
 check(pairCount === CREATURES.length * CREATURES.length, `1:1 전 조합 ${CREATURES.length ** 2}판 실행`);
-check(skillSeen.size === 41, `모든 스킬 41종 발동 (미발동: ${[...SKILL_KINDS].filter((k) => !skillSeen.has(k)).join(',')})`);
+check(skillSeen.size === 49, `모든 스킬 49종 발동 (미발동: ${[...SKILL_KINDS].filter((k) => !skillSeen.has(k)).join(',')})`);
 
 // 프리셋 × 전장
 for (const p of PRESETS) {
@@ -624,6 +688,100 @@ for (const [id, skillName, evType] of [
   if (id === 'golem_grass') check(stunned && slowed && healed, '🌿 풀 골렘 — 속박 + 둔화 + 아군 재생');
   if (id === 'golem_electric') check(bolts >= 2 && stunned, '⚡ 전기 골렘 — 여러 적 연쇄 + 기절');
   if (id === 'golem_ice') check(slowed && stunned, '❄️ 얼음 골렘 — 둔화 + 빙결');
+}
+
+/* ── 전사 8종 — 스킬 발동과 3D 연출 이벤트 ── */
+for (const [id, skillName, evType] of [
+  ['knight', '방패 돌격', 'shieldCharge'],
+  ['last_knight', '최후의 대검', 'goldWave'],
+  ['archer', '다발 사격', 'arrowVolley'],
+  ['ninja', '그림자 일섬', 'shadowSlash'],
+  ['samurai', '발도 일섬', 'iaiSlash'],
+  ['cowboy', '6연발 속사', 'volley'],
+  ['soldier', '수류탄 투척', 'grenadeThrow'],
+  ['gunslinger', '쌍권총 난사', 'volley'],
+]) {
+  const s = createBattle({ blue: [P(id, -6, 0)], red: [P('strong_chicken', 6, 0)], seed: 88 });
+  s.units.forEach((u) => { u.hp = u.maxHp = 40000; });
+  const names = new Set();
+  const projKinds = new Set();
+  let fx = 0;
+  for (let i = 0; i < 3600 && !s.over; i++) {
+    step(s, TUNING.SIM_DT);
+    for (const ev of drainEvents(s)) {
+      if (ev.type === 'skill') names.add(ev.name);
+      if (ev.type === evType) fx++;
+    }
+    for (const p of s.projectiles) projKinds.add(p.kind);
+  }
+  check(names.has(skillName), `[${id}] 「${skillName}」 사용 (${[...names].join(',')})`);
+  check(fx > 0, `[${id}] [${evType}] 연출 이벤트`);
+  if (['cowboy', 'gunslinger'].includes(id)) check(projKinds.has('bullet'), `[${id}] 총알 투사체`);
+}
+
+/* ── 궁수 화살 · 군인 수류탄 투사체 · 기사 방패 돌격 ── */
+{
+  const s = createBattle({ blue: [P('archer', -8, 0)], red: [P('bear', 8, 0)], seed: 55 });
+  s.units.forEach((u) => { u.hp = u.maxHp = 30000; });
+  let arrow = false;
+  for (let i = 0; i < 1200 && !s.over; i++) {
+    step(s, TUNING.SIM_DT);
+    if (s.projectiles.some((p) => p.kind === 'arrow')) arrow = true;
+  }
+  check(arrow, '궁수 — 기본 공격이 화살 투사체를 쏜다');
+  check(s.units.find((u) => u.team === 'red').dmgTaken > 0, '궁수 — 화살이 적중해 피해');
+}
+{
+  const s = createBattle({
+    blue: [P('soldier', -7, 0)],
+    red: [P('bear', 5, 0), P('bear', 5.4, 2.0), P('wolf', 5.4, -2.0)],
+    seed: 56,
+  });
+  s.units.forEach((u) => { u.hp = u.maxHp = 30000; });
+  let grenade = false, boom = false, hurtMany = 0;
+  for (let i = 0; i < 1800 && !s.over; i++) {
+    step(s, TUNING.SIM_DT);
+    if (s.projectiles.some((p) => p.kind === 'grenade')) grenade = true;
+    for (const ev of drainEvents(s)) if (ev.type === 'explosion') boom = true;
+  }
+  hurtMany = s.units.filter((u) => u.team === 'red' && u.dmgTaken > 0).length;
+  check(grenade, '군인 — 수류탄 투사체');
+  check(boom, '군인 — 수류탄 착탄 폭발');
+  check(hurtMany >= 2, `군인 — 수류탄 광역 피해 (${hurtMany}명)`);
+}
+{
+  const s = createBattle({ blue: [P('knight', -4, 0)], red: [P('bear', 2, 0)], seed: 57 });
+  s.units.forEach((u) => { u.hp = u.maxHp = 30000; });
+  const bear = s.units.find((u) => u.team === 'red');
+  let charge = false, stunned = false, knocked = false;
+  for (let i = 0; i < 1800 && !s.over; i++) {
+    step(s, TUNING.SIM_DT);
+    if (drainEvents(s).some((e) => e.type === 'shieldCharge')) charge = true;
+    if (charge && bear.stun > 0) stunned = true;
+    if (charge && Math.abs(bear.vx) + Math.abs(bear.vz) > 1) knocked = true;
+  }
+  check(charge, '기사 — 방패 돌격 이벤트');
+  check(stunned, '기사 — 돌격에 닿은 적 기절');
+  check(knocked, '기사 — 돌격에 닿은 적 넉백');
+  check(Number.isFinite(bear.hp) && Number.isFinite(bear.x), '기사 — 돌격 후 NaN 없음');
+}
+{
+  // 마지막 전투기사 — 전방 여러 적을 관통해 때리고 황금 충격파를 남진다
+  const s = createBattle({
+    blue: [P('last_knight', -5, 0)],
+    red: [P('bear', 3, 0), P('bear', 3.2, 2.2), P('bear', 3.2, -2.2), P('spike_barricade', 4, 0)],
+    seed: 58,
+  });
+  s.units.forEach((u) => { if (!u.isStructure) u.hp = u.maxHp = 60000; });
+  let wave = false;
+  const bears = new Set();
+  for (let i = 0; i < 2400 && !s.over; i++) {
+    step(s, TUNING.SIM_DT);
+    for (const ev of drainEvents(s)) if (ev.type === 'goldWave') wave = true;
+    for (const u of s.units) if (u.team === 'red' && !u.isStructure && u.dmgTaken > 0) bears.add(u.uid);
+  }
+  check(wave, '마지막 전투기사 — 황금 충격파 연출');
+  check(bears.size >= 2, `마지막 전투기사 — 광역으로 여러 적 타격 (${bears.size}명)`);
 }
 
 // 래그돌: 무거운 일격에 가벼운 유닛이 공중으로
@@ -1004,6 +1162,7 @@ const STYLE_EXPECT = {
   swoop: (m) => m.wingMax > 0.8 && m.bodyMin < -0.2,
   claw: (m) => (m.limbMax - m.limbMin) > 0.45,
   slash: (m) => (m.limbMax - m.limbMin) > 0.45,
+  shoot: (m) => m.limbMin < -1.2 && (m.limbMax - m.limbMin) > 0.6,
   combo: (m) => m.jawMax > 0.5 && (m.limbMax - m.limbMin) > 0.45,
 };
 for (const def of CREATURES) {

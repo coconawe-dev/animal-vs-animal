@@ -112,6 +112,13 @@ export class Sfx {
     if (kind === 'crunch') return this.boom();
     if (kind === 'gasterBlast') return this.laser();
     if (kind === 'featherStorm') return this.whoosh();
+    if (kind === 'shieldCharge') return this.shieldBash();
+    if (kind === 'lastGreatsword') return this.shockwave();
+    if (kind === 'arrowVolley') return this.bow();
+    if (kind === 'shadowSlash') return this.ninja();
+    if (kind === 'iaiSlash') return this.blade();
+    if (kind === 'sixShooter' || kind === 'dualFanFire') return this.revolver();
+    if (kind === 'grenadeToss') return this.grenade();
     this.tone({ freq: 520, freq2: 900, dur: 0.16, gain: 0.2, type: 'triangle' });
     this.noiseBurst({ dur: 0.2, freq: 1600, gain: 0.18, sweep: 900 });
   }
@@ -122,8 +129,75 @@ export class Sfx {
     this.lastGun = now;
     if (kind === 'laser') return this.laser();
     if (kind === 'rocket') return this.boom();
+    if (kind === 'arrow') return this.bow();
+    if (kind === 'grenade') return this.grenade();
     this.noiseBurst({ dur: 0.06, freq: 2600, q: 1.4, gain: 0.16, type: 'bandpass', sweep: 1200 });
     this.tone({ freq: 320, freq2: 160, dur: 0.05, gain: 0.1, type: 'square' });
+  }
+
+  /* ── 전사 8종 ── */
+
+  // 🏹 활시위 — 튕기는 저음 + 짧은 바람소리
+  bow() {
+    const now = performance.now();
+    if (now - (this.lastBow || 0) < 60) return;
+    this.lastBow = now;
+    this.tone({ freq: 260, freq2: 120, dur: 0.12, gain: 0.16, type: 'triangle' });
+    this.noiseBurst({ dur: 0.14, freq: 1800, q: 1.6, gain: 0.12, type: 'bandpass', sweep: 700 });
+  }
+
+  // 🤠 리볼버 연사 — 짧고 탁탁 튀는 총성
+  revolver() {
+    const now = performance.now();
+    if (now - (this.lastRevolver || 0) < 50) return;
+    this.lastRevolver = now;
+    this.noiseBurst({ dur: 0.09, freq: 2000, q: 1.1, gain: 0.22, type: 'bandpass', sweep: 500 });
+    this.tone({ freq: 220, freq2: 90, dur: 0.07, gain: 0.14, type: 'square' });
+  }
+
+  // 🪖 수류탄 — 안전핀 톡 + (착탄은 폭발음이 따로 난다)
+  grenade() {
+    const now = performance.now();
+    if (now - (this.lastGrenade || 0) < 120) return;
+    this.lastGrenade = now;
+    this.tone({ freq: 1400, freq2: 900, dur: 0.07, gain: 0.12, type: 'square' });
+    this.noiseBurst({ dur: 0.2, freq: 900, q: 0.9, gain: 0.12, type: 'bandpass', sweep: 1600 });
+  }
+
+  // ⚔️ 금속 칼날 — 날카로운 쨍
+  blade() {
+    const now = performance.now();
+    if (now - (this.lastBlade || 0) < 60) return;
+    this.lastBlade = now;
+    this.noiseBurst({ dur: 0.22, freq: 3600, q: 1.6, gain: 0.24, type: 'highpass', sweep: 900 });
+    this.tone({ freq: 1200, freq2: 420, dur: 0.16, gain: 0.16, type: 'triangle' });
+  }
+
+  // 🥷 그림자 일섬 — 스치는 바람 + 낮은 웅
+  ninja() {
+    const now = performance.now();
+    if (now - (this.lastNinja || 0) < 60) return;
+    this.lastNinja = now;
+    this.noiseBurst({ dur: 0.26, freq: 700, q: 1.4, gain: 0.2, type: 'bandpass', sweep: 2400 });
+    this.tone({ freq: 320, freq2: 120, dur: 0.2, gain: 0.14, type: 'sawtooth' });
+  }
+
+  // 🛡️ 방패 돌격 — 방패 강타음
+  shieldBash() {
+    this.clang();
+    this.noiseBurst({ dur: 0.24, freq: 420, gain: 0.32, sweep: 120 });
+    this.tone({ freq: 110, freq2: 60, dur: 0.22, gain: 0.28, type: 'sine' });
+  }
+
+  // ⚔️ 최후의 대검 — 낮게 깔리는 황금 충격파
+  shockwave() {
+    if (!this.ok) return;
+    const now = performance.now();
+    if (now - (this.lastBoom || 0) < 90) return;
+    this.lastBoom = now;
+    this.tone({ freq: 90, freq2: 26, dur: 0.7, gain: 0.5, type: 'sine' });
+    this.noiseBurst({ dur: 0.6, freq: 700, q: 0.7, gain: 0.4, type: 'lowpass', sweep: 80 });
+    this.tone({ freq: 620, freq2: 180, dur: 0.34, gain: 0.18, type: 'triangle' });
   }
 
   gaster() {

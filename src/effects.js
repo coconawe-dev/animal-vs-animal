@@ -96,6 +96,16 @@ export class Effects {
     this.rocketGeo = new THREE.ConeGeometry(0.16, 0.55, 7);
     this.rocketMat = new THREE.MeshStandardMaterial({ color: 0x55606e, flatShading: true, roughness: 0.5, emissive: 0x662200, emissiveIntensity: 0.6 });
 
+    /* ── 화살 · 수류탄 ── */
+    this.arrowGeo = new THREE.CylinderGeometry(0.035, 0.045, 0.86, 5);
+    this.arrowMat = new THREE.MeshStandardMaterial({ color: 0x8a6a44, flatShading: true, roughness: 0.7 });
+    this.arrowHeadGeo = new THREE.ConeGeometry(0.07, 0.2, 5);
+    this.arrowHeadMat = new THREE.MeshStandardMaterial({ color: 0xd8e0c0, flatShading: true, roughness: 0.4, metalness: 0.4 });
+    this.grenadeGeo = new THREE.SphereGeometry(0.2, 9, 7);
+    this.grenadeMat = new THREE.MeshStandardMaterial({
+      color: 0x5a6e3a, flatShading: true, roughness: 0.55, metalness: 0.15, emissive: 0x1a2600, emissiveIntensity: 0.35,
+    });
+
     // ── 레이저 빔 풀
     this.beams = [];
     const beamGeo = new THREE.CylinderGeometry(0.075, 0.075, 1, 6);
@@ -594,6 +604,75 @@ export class Effects {
     this.burst(x, 0.85, z, 0xffc8a8, 8, 3.4);
   }
 
+  /* ───────── 전사 8종 연출 ───────── */
+
+  // ⚔️ 마지막 전투기사 — 대검을 내려쳐 펼쳐지는 황금 충격파
+  goldWave(x, z, x2, z2, r = 6.8) {
+    const ex = x2 == null ? x + Math.sin(0) * r : x2;
+    const ez = z2 == null ? z + Math.cos(0) * r : z2;
+    this.ring(x, z, 0.9, r * 1.2, 0xffc23a, 0.62);
+    this.ring(x, z, 0.4, r * 0.78, 0xfff0b0, 0.5);
+    this.bigBeam(x, 1.9, z, ex, 0.9, ez, 0xffc23a, 0.85, 0.62, 0.38);
+    this.bigBeam(x, 1.9, z, ex, 0.9, ez, 0xfff6d0, 0.4, 0.75, 0.3);
+    this.flash(x, 1.7, z, 2.2, 0xffe08a, 0.3);
+    this.flash(ex, 1.0, ez, 1.8, 0xffc23a, 0.28);
+    this.burst(x, 1.5, z, 0xffd166, 30, 7.5);
+    this.burst(ex, 1.0, ez, 0xffe8a0, 16, 5.5);
+    this.dust(x, z, 18, 0xd9b878);
+  }
+
+  // ⚔️ 사무라이 — 발도와 함께 전방에 그어지는 검기
+  iaiSlash(x, z, ang = 0, len = 6.4) {
+    const ex = x + Math.sin(ang) * len;
+    const ez = z + Math.cos(ang) * len;
+    this.bigBeam(x, 1.25, z, ex, 1.15, ez, 0xdff2ff, 0.42, 0.55, 0.26);
+    this.beam(x, 1.35, z, ex, 1.2, ez, 0xffffff, 0.18);
+    for (let i = 0; i < 5; i++) {
+      const t = (i + 1) / 5;
+      this.slash(x + Math.sin(ang) * len * t, 1.2, z + Math.cos(ang) * len * t, ang, 1.7, 0xe8f6ff);
+    }
+    this.ring(x, z, 0.5, 3.2, 0xbfe8ff, 0.36);
+    this.burst(x, 1.2, z, 0xdff2ff, 14, 5);
+    this.dust(ex, ez, 8, 0xcfd8e0);
+  }
+
+  // 🥷 닌자 — 그림자 일섬
+  shadowSlash(x, z, ang = 0) {
+    this.burst(x, 1.2, z, 0x6a4a9a, 18, 5.2);
+    this.ring(x, z, 0.4, 2.4, 0x9a6aff, 0.32);
+    this.slash(x, 1.2, z, ang, 2.1, 0xc8a0ff);
+    this.flash(x, 1.3, z, 1.1, 0x7a4ad0, 0.22);
+    this.dust(x, z, 8, 0x3a2a4a);
+  }
+
+  // 🏹 궁수 — 다발 사격의 시위 진동
+  arrowVolley(x, z, ang = 0) {
+    this.ring(x, z, 0.3, 1.7, 0xd8e8a0, 0.3);
+    this.burst(x + Math.sin(ang) * 0.5, 1.4, z + Math.cos(ang) * 0.5, 0xd8e8a0, 9, 3.4);
+    this.flash(x, 1.45, z, 0.7, 0xe8f0b0, 0.16);
+  }
+
+  // 총구 화염 (화살 · 총알 다발)
+  volley(x, y, z, color = 0xffe08a, count = 6) {
+    this.flash(x, y, z, 0.9, color, 0.13);
+    this.burst(x, y, z, color, Math.min(20, 4 + count), 3.4);
+  }
+
+  // 🪖 군인 — 수류탄 투척
+  grenadeThrow(x, z, tx, tz) {
+    this.ring(x, z, 0.35, 1.5, 0x9ecf7a, 0.3);
+    this.flash(x, 1.5, z, 0.6, 0xcfe89a, 0.16);
+    this.ring(tx, tz, 0.4, 2.0, 0x9ecf7a, 0.3);
+  }
+
+  // 🛡️ 기사 — 방패 돌격
+  shieldCharge(x, z, ang = 0) {
+    this.beam(x, 1.2, z, x + Math.sin(ang) * 3.4, 1.2, z + Math.cos(ang) * 3.4, 0xc8d8ff, 0.3);
+    this.ring(x, z, 0.4, 2.2, 0xc8d8ff, 0.34);
+    this.burst(x, 1.1, z, 0xd8e0f0, 12, 4.2);
+    this.dust(x, z, 10, 0xb8b8a8);
+  }
+
   /* ───────── 피해 숫자 ───────── */
   text(x, y, z, text, { color = '#ffffff', size = 1.0, crit = false, life = 0.95 } = {}) {
     const slot = this.numbers[this.numberIdx];
@@ -715,7 +794,11 @@ export class Effects {
               ? new THREE.Mesh(this.eggGeo, this.eggMat)
               : kind === 'bone'
                 ? this.makeBoneMesh()
-                : new THREE.Mesh(this.projGeo, this.projMat);
+                : kind === 'arrow'
+                  ? this.makeArrowMesh()
+                  : kind === 'grenade'
+                    ? new THREE.Mesh(this.grenadeGeo, this.grenadeMat)
+                    : new THREE.Mesh(this.projGeo, this.projMat);
         mesh.castShadow = false;
         this.group.add(mesh);
         this.projectileMeshes.set(p.pid, mesh);
@@ -775,6 +858,20 @@ export class Effects {
         g.add(knob);
       }
     }
+    return g;
+  }
+
+  // 화살 — 깃 달린 자루 + 쇠촉
+  makeArrowMesh() {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(this.arrowGeo, this.arrowMat));
+    const head = new THREE.Mesh(this.arrowHeadGeo, this.arrowHeadMat);
+    head.position.y = 0.5;
+    g.add(head);
+    const fletch = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 4), this.arrowHeadMat);
+    fletch.position.y = -0.42;
+    fletch.scale.set(1.7, 0.5, 0.5);
+    g.add(fletch);
     return g;
   }
 

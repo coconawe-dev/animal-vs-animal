@@ -402,6 +402,62 @@ check(CREATURE_BY_ID.titan.name === '거대 타이탄', '타이탄 데이터');
   ui.render();
 }
 
+/* ── ⚔️ 전사 탭 · 🛡️ 기사 선택 바 ── */
+{
+  app.mode = 'sandbox';
+  app.challenge = null;
+  app.activeCat = 'all';
+  app.selected = 'trex';
+  ui.render();
+  check($('#cat-row [data-cat="warrior"]') !== null, '전사 카테고리 탭');
+  $('#cat-row [data-cat="warrior"]').click();
+  check(app.activeCat === 'warrior', '전사 탭 선택');
+  check($$('#unit-bar .ucard:not(.hide)').length === 7, '전사 탭에 카드 7장 (기사 카드 하나 + 6종)');
+  for (const id of ['knight_card', 'archer', 'ninja', 'samurai', 'cowboy', 'soldier', 'gunslinger']) {
+    check($(`.ucard[data-id="${id}"]`) !== null, `[${id}] 전사 카드`);
+  }
+  check($('.ucard[data-id="knight"]') === null, '기사·마지막 전투기사는 따로 카드를 만들지 않는다');
+
+  const card = $('.ucard[data-id="knight_card"]');
+  check(card.querySelector('.u-phases').textContent === '2종', '기사 카드에 2종 배지');
+  check(card.querySelector('.u-cost').textContent === '3', '기사 카드 코스트 3');
+  check(card.querySelector('.u-emoji').textContent === '🛡️', '기사 카드 이모지');
+  check($('#phase-row').classList.contains('hidden'), '평소에는 기사 선택 버튼 숨김');
+
+  card.click();
+  check(app.selected === 'knight', '기사 카드 탭 → 그냥 기사 선택');
+  check(!$('#phase-row').classList.contains('hidden'), '기사 카드를 고르면 선택 버튼 표시');
+  check($$('#phase-row .pchip').length === 2, '기사 선택 버튼 2개');
+  check($('#phase-row .pchip[data-phase="knight"]').classList.contains('on'), '기사 버튼 선택 표시');
+  const rowText = $('#phase-row').textContent;
+  check(rowText.includes('기사') && rowText.includes('마지막 전투기사'), `기사·마지막 전투기사 버튼 (${rowText})`);
+  check(rowText.includes('3') && rowText.includes('17'), '두 기사 코스트 3·17 표시');
+  check($('.ucard[data-id="knight_card"]').classList.contains('sel'), '기사 카드는 선택 상태');
+  check($('#detail-line').textContent.includes('방패 돌격'), '기사 상세 스킬');
+
+  $('#phase-row .pchip[data-phase="last_knight"]').click();
+  check(app.selected === 'last_knight', '마지막 전투기사 선택');
+  check($('#phase-row .pchip[data-phase="last_knight"]').classList.contains('on'), '마지막 전투기사 버튼 활성');
+  check($('.ucard[data-id="knight_card"]').classList.contains('sel'), '선택을 바꿔도 기사 카드는 선택 상태');
+  check($('#detail-line').textContent.includes('마지막 전투기사'), '마지막 전투기사 상세 이름');
+  check($('#detail-line').textContent.includes('최후의 대검'), '마지막 전투기사 상세 스킬');
+  check($('#detail-line').textContent.includes('17'), '마지막 전투기사 코스트 17 표시');
+  check($('#place-hint').textContent.includes('마지막 기사'), '마지막 전투기사 배치 힌트');
+
+  $('#phase-row .pchip[data-phase="knight"]').click();
+  check(app.selected === 'knight' && $('#place-hint').textContent.includes('기사'), '기사로 되돌리기');
+
+  ui.setSelected('archer');
+  check($('#phase-row').classList.contains('hidden'), '다른 유닛을 고르면 기사 선택 버튼 숨김');
+  for (const id of ['archer', 'ninja', 'samurai', 'cowboy', 'soldier', 'gunslinger']) {
+    ui.setSelected(id);
+    check($('#detail-line').textContent.includes(CREATURE_BY_ID[id].name), `[${id}] 상세 표시`);
+  }
+  app.activeCat = 'all';
+  app.selected = 'trex';
+  ui.render();
+}
+
 /* ── 신규 4종 카드 ── */
 for (const id of ['mammoth', 'hydra', 'king_kong', 'hero']) {
   const card = $(`.ucard[data-id="${id}"]`);

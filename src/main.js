@@ -985,6 +985,8 @@ const SK_COLORS = {
   featherStorm: 0xffe9a8, gasterBlast: 0x9ff4ff,
   tuskQuake: 0xffd9a0, tripleVenom: 0x9bf06a, kongQuake: 0xffb066, heroPunch: 0xffd166,
   fireNova: 0xff7a2a, tidalCrush: 0x4fd3ff, vineGrasp: 0x8dff7a, chainStorm: 0xffe85a, frostStorm: 0xbdf2ff,
+  shieldCharge: 0xc8d8ff, lastGreatsword: 0xffc23a, arrowVolley: 0xd8e8a0, shadowSlash: 0xc8a0ff,
+  iaiSlash: 0xdff2ff, sixShooter: 0xffd98a, grenadeToss: 0x9ecf7a, dualFanFire: 0xffe08a,
 };
 
 function handleEvent(ev) {
@@ -1235,6 +1237,44 @@ function handleEvent(ev) {
     }
     case 'spikeHit': {
       effects.spikeHit(ev.x, ev.z);
+      break;
+    }
+    /* ── 전사 8종 ── */
+    case 'volley': {
+      if (target) { triggerShoot(target.rig); sfx.gun(ev.kind); }
+      effects.volley(ev.x, ev.y == null ? 1.5 : ev.y, ev.z, ev.color || 0xffe08a, ev.count || 6);
+      break;
+    }
+    case 'arrowVolley': {
+      effects.arrowVolley(ev.x, ev.z, ev.ang || 0);
+      sfx.bow();
+      break;
+    }
+    case 'shadowSlash': {
+      effects.shadowSlash(ev.x, ev.z, ev.ang || 0);
+      sfx.ninja();
+      break;
+    }
+    case 'iaiSlash': {
+      effects.iaiSlash(ev.x, ev.z, ev.ang || 0, ev.len || 6.4);
+      sfx.blade();
+      stage.shake = Math.max(stage.shake, 0.26);
+      break;
+    }
+    case 'goldWave': {
+      effects.goldWave(ev.x, ev.z, ev.x2, ev.z2, ev.r || 6.8);
+      sfx.shockwave();
+      stage.shake = Math.max(stage.shake, 0.62);
+      break;
+    }
+    case 'shieldCharge': {
+      effects.shieldCharge(ev.x, ev.z, ev.ang || 0);
+      sfx.shieldBash();
+      break;
+    }
+    case 'grenadeThrow': {
+      effects.grenadeThrow(ev.x, ev.z, ev.tx == null ? ev.x : ev.tx, ev.tz == null ? ev.z : ev.tz);
+      sfx.grenade();
       break;
     }
     case 'dashStart': sfx.whoosh(); break;
