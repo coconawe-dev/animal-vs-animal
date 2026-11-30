@@ -21,12 +21,12 @@ export const TUNING = {
    파티를 열면 2~4명이 함께 싸운다. 인원수에 따라 진영(팀)도 2~4개로 나뉜다.
    2명 → 블루/레드 (서/동 반원) · 3명 → 블루/레드/그린 (120° 3분할)
    4명 → 블루/레드/그린/골드 (90° 4분할)
-   각자 1인당 예산 200 안에서 자기 진영에만 유닛을 놓는다.                */
+   각자 1인당 예산 250 안에서 자기 진영에만 유닛을 놓는다.                */
 
 export const PARTY = {
   MAX_PLAYERS: 4,
   MIN_PLAYERS: 2,
-  BUDGET: 200,         // 1인당 배치 예산
+  BUDGET: 250,         // 1인당 배치 예산
   MAX_UNITS_PER_PLAYER: 40,
 };
 
@@ -322,6 +322,26 @@ const ANIMAL_LIST = [
       desc: '피 냄새를 쫓아 돌진해 출혈을 남기고 흥분해 빨라진다' },
     passive: '물린 적을 계속 출혈시킨다',
     onHitBleed: { dps: 1.8, time: 3 },
+  },
+  /* ── 👑 킹돼지 — 코스트 20 돼지 군주 (묵직한 탱커 보스) ──
+     대왕 배치기 · 왕실 돌진 · 왕관의 위엄을 쿨타임마다 번갈아 쓴다. */
+  {
+    id: 'king_pig', name: '킹돼지', short: '킹돼지', emoji: '🐷', cat: 'animal', tier: 4, cost: 20, role: '돼지 군주',
+    hp: 2380, atk: 78, spd: 3.0, range: 4.0, atkInterval: 1.4,
+    colors: { main: 0xe98aa8, dark: 0x8a4458, accent: 0xffd76a, belly: 0xf9cdd9 },
+    scale: 1.66, size: 1.9,
+    desc: '돼지들의 왕. 황금 왕관과 보랏빛 왕실 망토를 두르고, 거대한 엄니와 몸통으로 전장을 짓밟는다.',
+    skill: {
+      kind: 'kingPig', name: '대왕 배치기', icon: '🐷', cd: 5.8, range: 15, radius: 7.6, power: 1.0,
+      desc: '대왕 배치기 · 왕실 돌진 · 왕관의 위엄을 번갈아 퍼붓는다',
+      kit: [
+        { id: 'pigQuake', name: '대왕 배치기', icon: '💥', radius: 7.6, range: 6.2, power: 0.73, stun: 1.1, knock: 24, pierce: true },
+        { id: 'royalCharge', name: '왕실 돌진', icon: '🐗', range: 11, dash: 9, width: 3.0, power: 1.13, stun: 0.9, knock: 22 },
+        { id: 'kingRoar', name: '왕관의 위엄', icon: '👑', radius: 8.2, range: 8.2, power: 0.45, slow: 0.45, slowTime: 3, knock: 8, armorUp: 0.13, armorTime: 5 },
+      ],
+    },
+    passive: '방어력 26% · 넉백 저항 88% · 왕관의 위엄',
+    armor: 0.26, kbResist: 0.88,
   },
 ];
 
@@ -624,7 +644,7 @@ const MONSTER_LIST = [
       kit: [
         { id: 'wingBuffet', name: '신의 날개짓', icon: '🕊️', radius: 7.4, range: 8.4, power: 1.15, stun: 0.9, knock: 24 },
         { id: 'featherBombard', name: '성스러운 깃털 폭격', icon: '🪶', radius: 2.4, range: 15, power: 0.5, count: 5, knock: 8 },
-        { id: 'lightJudgment', name: '빛의 심판', icon: '✨', radius: 1.9, range: 14, power: 1.55, stun: 0.5, len: 24 },
+        { id: 'lightJudgment', name: '빛의 심판', icon: '✨', radius: 1.9, range: 14, power: 1.8, stun: 0.5, len: 24, pierce: false },
       ],
     },
     passive: '신성한 체력 · 넉백 저항 90% · 황금 후광',

@@ -11,9 +11,9 @@ export const PHASE = { IDLE: 'idle', LOBBY: 'lobby', PLACE: 'place', BATTLE: 'ba
 
 export const SNAPSHOT_HZ = 12;
 // 잠시 끊긴 것(휴대폰 백그라운드·다른 앱)과 진짜 나간 것을 구분한다
-const STALE_MS = 25000;        // 이만큼 응답이 없으면 '연결 끊김'으로 표시
-const DROP_MS = 180000;        // 3분 동안 안 돌아오면 방에서 정리
-const PING_MS = 5000;          // 살아 있음을 알리는 주기 (탭이 뒤에 있어도 타이머로 돈다)
+const STALE_MS = 12000;        // 이만큼 응답이 없으면 '연결 끊김'으로 표시
+const KICK_MS = 20000;         // 20초 동안 응답이 없으면 파티에서 강제 추방
+const PING_MS = 4500;          // 손님이 살아 있음을 알리는 주기 (탭이 뒤에 있어도 타이머로 돈다)
 
 /* ─────────────────── 이벤트 압축 (방장 → 손님) ─────────────────── */
 
@@ -52,6 +52,10 @@ const EV_FIELDS = {
   boneSpikes: ['uid', 'x', 'z', 'r'],
   // 🕊️ 비둘기의 신 연출
   divineWing: ['uid', 'x', 'z', 'r', 'ang'],
+  // 👑 킹돼지 연출
+  pigQuake: ['uid', 'x', 'z', 'r', 'ang'],
+  royalCharge: ['uid', 'x', 'z', 'ang', 'len'],
+  kingRoar: ['uid', 'x', 'z', 'r'],
   featherBombard: ['uid', 'x', 'z', 'tx', 'tz', 'count', 'r'],
   lightJudgment: ['uid', 'x', 'z', 'ang', 'len', 'tx', 'tz'],
   // 라스트 브레스 · 신규 4종 연출
@@ -134,6 +138,7 @@ export class PartySession {
     this.onBattle = opts.onBattle || (() => {});
     this.onEnd = opts.onEnd || (() => {});
     this.onClosed = opts.onClosed || (() => {});
+    this.onKick = opts.onKick || null;   // 파티에서 내보내졌을 때 알림 (토스트)
 
     this.players = new Map();      // pid → 플레이어
     this.order = [];               // 참가 순서 (진영 배정 기준)
@@ -294,6 +299,30 @@ export class PartySession {
     if (!p) return null;
     this.players.delete(pid);
     this.order = this.order.filter((x) => x !== pid);
+    return p;
+  }
+
+  // 방장: 응답이 끊긴 참가자를 파티에서 강제 추방한다 (배치·준비 정리 + 전원에게 알림)
+  _kick(pid, reason = 'timeout') {
+    const p = this.players.get(pid);
+    if (!p) return null;
+    this._removePlayer(pid);
+    // 그 사람이 올려둔 배치·준비 상태도 함께 비운다
+    p.placements = [];
+    p.ready = false;
+    p.stale = false;
+    this.assignTeams();
+    // 남은 인원에게도 토스트로 알린다 (손님은 'kick' 을 받아 같은 안내를 띄운다)
+    //  목록(roster)보다 먼저 보내야 손님이 추방 안내를 놓치지 않는다
+    this.send('kick', { pid, nick: p.nick, reason });
+    this.broadcastRoster();
+    this.broadcastPlacements();
+    const message = reason === 'timeout'
+      ? `${p.nick} 님이 ${Math.round(KICK_MS / 1000)}초 동안 응답이 없어 파티에서 내보냈습니다`
+      : `${p.nick} 님이 파티에서 내보내졌습니다`;
+    this.status(message);
+    if (typeof this.onKick === 'function') this.onKick({ pid, nick: p.nick, reason, message });
+    this.changed();
     return p;
   }
 
@@ -572,8 +601,7 @@ export class PartySession {
         // 방에서 빠졌던 사람이 다시 살아났다 — 목록을 보내 스스로 판단하게 한다
         this.send('roster', { players: this.rosterPayload(), phase: this.phase, arenaId: this.arenaId });
       }
-    }
-  }
+    }  }
 
   _guestHandle(type, p) {
     if (type === 'welcome') {
@@ -616,6 +644,27 @@ export class PartySession {
           this.changed();
         }
       }
+    } else if (type === 'kick') {
+      // 방장이 응답 없는 참가자를 내보냈다 — 내가 그 사람이면 방에서 나간다
+      if (p.pid === this.myPid) {
+        this.status(`${Math.round(KICK_MS / 1000)}초 동안 응답이 없어 파티에서 내보내졌습니다`);
+        this.net.stop();
+        this._stopPing();
+        this.phase = PHASE.IDLE;
+        this.players.clear();
+        this.order = [];
+        this.onClosed('kicked');
+        if (typeof this.onKick === 'function') this.onKick({ pid: p.pid, nick: this.net.nick, reason: p.reason || 'timeout', me: true, message: this.statusText });
+        this.changed();
+      } else {
+        const player = this._removePlayer(p.pid);
+        this.assignTeams();
+        const nick = player ? player.nick : (p.nick || '참가자');
+        const message = `${nick} 님이 ${Math.round(KICK_MS / 1000)}초 동안 응답이 없어 파티에서 내보내졌습니다`;
+        this.status(message);
+        if (typeof this.onKick === 'function') this.onKick({ pid: p.pid, nick, reason: p.reason || 'timeout', message });
+        this.changed();
+      }
     }
   }
 
@@ -638,7 +687,7 @@ export class PartySession {
     // 방장이 보낸 목록에 내가 없으면 → 내가 방에서 빠진 것이다
     if (!this.isHost && (this.phase === PHASE.PLACE || this.phase === PHASE.BATTLE) && list.length
       && !list.some((x) => x && x.pid === this.myPid)) {
-      this.status('방에서 나갔습니다 (오래 응답이 없었습니다)');
+      this.status('방에서 나갔습니다 (20초 동안 응답이 없었습니다)');
       this.net.stop();
       this.phase = PHASE.IDLE;
       this.players.clear();
@@ -833,7 +882,7 @@ export class PartySession {
     // 손님은 살아 있음을 알린다 — 조용한 참가자가 방장에게서 잘려 나가지 않게
     if (!this.isHost && this.phase !== PHASE.IDLE) {
       this._pingAcc = (this._pingAcc || 0) + dt;
-      if (this._pingAcc >= 6) {
+      if (this._pingAcc >= PING_MS / 1000) {
         this._pingAcc = 0;
         this.send('ping', {});
       }
@@ -854,22 +903,18 @@ export class PartySession {
           this.sendSnapshot();
         }
       }
-      // 오래 응답 없는 참가자 — 잠시 끊긴 것과 나간 것을 구분한다
+      // 오래 응답 없는 참가자 — 12초는 '연결 끊김' 표시, 20초면 파티에서 강제 추방
       const now = Date.now();
       for (const pid of [...this.order]) {
         if (pid === this.myPid) continue;
         const p = this.players.get(pid);
         if (!p) continue;
         const silence = now - (p.lastAt || 0);
-        if (silence > DROP_MS) {
-          this._removePlayer(pid);
-          this.assignTeams();
-          this.broadcastRoster();
-          this.status(`${p.nick} 님이 방에서 나갔습니다`);
-          this.changed();
+        if (silence > KICK_MS) {
+          this._kick(pid, 'timeout');
         } else if (silence > STALE_MS && !p.stale) {
           p.stale = true;
-          this.status(`${p.nick} 님의 연결이 잠시 끊겼습니다 (돌아오면 자동 연결)`);
+          this.status(`${p.nick} 님의 연결이 잠시 끊겼습니다 (${Math.round(KICK_MS / 1000)}초 동안 없으면 내보냅니다)`);
           this.changed();
         }
       }
@@ -910,6 +955,7 @@ export function makeLoopback(count, opts = {}) {
       onBattle: opts.onBattle,
       onEnd: opts.onEnd,
       onClosed: opts.onClosed,
+      onKick: opts.onKick,
     }));
   }
   return sessions;

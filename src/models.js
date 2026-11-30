@@ -2093,6 +2093,101 @@ function buildPigeonGod(g, m, rig) {
   rig.hover = true;
 }
 
+/* ───────────────────────────── 👑 킹돼지 (돼지 군주) ───────────────────────────── */
+function buildKingPig(g, m, rig) {
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xffd76a, emissive: 0xffa020, emissiveIntensity: 0.95, roughness: 0.3, metalness: 0.8, flatShading: true,
+  });
+  const capeMat = mat(0x7a2a5c, { roughness: 0.82, emissive: 0x3a0a2a, emissiveIntensity: 0.25 });
+  const capeTrim = mat(0xffd76a, { roughness: 0.5, metalness: 0.4 });
+  const snoutMat = mat(0xf6b8c8, { roughness: 0.72 });
+  const tuskMat = mat(0xf4ecd8, { roughness: 0.42 });
+  rig.matList.push(goldMat, capeMat, capeTrim, snoutMat, tuskMat);
+
+  const body = new THREE.Group();
+  body.position.y = 1.12;
+  g.add(body); rig.body = body; rig.bodyY = 1.12;
+
+  // 거대한 둥근 몸통 · 배
+  add(body, G.sphere, m.main, [0, 0.02, 0], [0.72, 0.7, 0.92]);
+  add(body, G.sphere, m.belly, [0, -0.1, 0.36], [0.56, 0.54, 0.5]);
+  // 등·어깨 근육 · 등 가시 털
+  add(body, G.sphereLow, m.dark, [0, 0.36, -0.2], [0.5, 0.26, 0.5], null, false);
+  for (let i = 0; i < 5; i++) {
+    add(body, G.coneLow, m.dark, [0, 0.52, 0.18 - i * 0.2], [0.07, 0.22, 0.06], [-0.3, 0, 0], false);
+  }
+
+  // 네 다리 · 황금 발굽
+  rig.legs = quadLegs(body, m.dark, { x: 0.38, zf: 0.44, zb: -0.44, len: 0.56, r: 0.15, hoof: goldMat, y: -0.4 });
+  for (const leg of rig.legs) leg.pivot.position.y -= 0;
+
+  // 왕실 망토 — 등 뒤에서 발까지 흐르는 보랏빛 망토 + 황금 테두리
+  const cape = new THREE.Group();
+  cape.position.set(0, 0.34, -0.5);
+  body.add(cape); rig.cape = cape;
+  const cloth = add(cape, G.box, capeMat, [0, -0.42, -0.12], [1.0, 1.34, 0.06], [0.16, 0, 0]);
+  cloth.castShadow = true;
+  add(cape, G.box, capeTrim, [0, -1.06, -0.28], [1.04, 0.1, 0.08], [0.16, 0, 0], false);
+  add(cape, G.box, capeTrim, [0, 0.24, -0.04], [1.02, 0.1, 0.08], null, false);
+  // 목덜미 모피 장식
+  add(body, G.sphereLow, m.belly, [0, 0.36, 0.05], [0.46, 0.16, 0.4], null, false);
+
+  // 머리
+  const head = new THREE.Group();
+  head.position.set(0, 0.56, 0.72);
+  body.add(head); rig.head = head;
+  add(head, G.sphere, m.main, [0, 0, 0.08], [0.5, 0.46, 0.5]);
+  // 둥근 주둥이 · 콧구멍
+  add(head, G.sphereLow, snoutMat, [0, -0.06, 0.46], [0.24, 0.2, 0.18]);
+  add(head, G.sphereLow, m.dark, [0.08, -0.06, 0.6], [0.05, 0.06, 0.03], null, false);
+  add(head, G.sphereLow, m.dark, [-0.08, -0.06, 0.6], [0.05, 0.06, 0.03], null, false);
+  // 큰 엄니 2개
+  const jaw = new THREE.Group();
+  jaw.position.set(0, -0.16, 0.3);
+  head.add(jaw); rig.jaw = jaw;
+  for (const s of [1, -1]) {
+    const tusk = add(jaw, G.coneLow, tuskMat, [s * 0.2, 0.06, 0.24], [0.08, 0.42, 0.08], [-0.9, 0, s * 0.4], false);
+    tusk.castShadow = false;
+    add(head, G.coneLow, goldMat, [s * 0.36, 0.2, 0.16], [0.07, 0.26, 0.07], [0.3, 0, s * 0.9], false);
+  }
+  // 화난 눈썹 (\ /) — 안쪽 끝이 아래로, 바깥쪽 끝이 위로
+  rig.brows = [];
+  for (const s of [1, -1]) {
+    const brow = add(head, G.box, m.dark, [s * 0.22, 0.2, 0.36], [0.24, 0.07, 0.08], [0, 0, s * 0.4], false);
+    rig.brows.push({ mesh: brow, side: s });
+    add(head, G.sphereLow, m.eye, [s * 0.21, 0.13, 0.42], [0.06, 0.06, 0.04], null, false);
+  }
+  // 귀
+  for (const s of [1, -1]) {
+    add(head, G.coneLow, m.main, [s * 0.36, 0.32, 0.02], [0.16, 0.24, 0.08], [0.2, 0, s * 0.55], false);
+    add(head, G.coneLow, m.belly, [s * 0.35, 0.3, 0.09], [0.1, 0.16, 0.04], [0.2, 0, s * 0.55], false);
+  }
+
+  // 황금 왕관
+  const crown = new THREE.Group();
+  crown.position.set(0, 0.46, 0.02);
+  head.add(crown);
+  add(crown, G.cyl, goldMat, [0, 0, 0], [0.26, 0.12, 0.26], null, false);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    add(crown, G.coneLow, goldMat, [Math.cos(a) * 0.21, 0.13, Math.sin(a) * 0.21], [0.06, 0.2, 0.06], null, false);
+  }
+  add(crown, G.sphereLow, new THREE.MeshBasicMaterial({ color: 0xfff4c0 }), [0, 0.02, 0.26], [0.06, 0.06, 0.06], null, false);
+
+  // 발밑 황금 오라
+  const aura = new THREE.Mesh(
+    new THREE.RingGeometry(0.9, 1.24, 32),
+    new THREE.MeshBasicMaterial({ color: 0xffd76a, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+  );
+  aura.rotation.x = -Math.PI / 2;
+  aura.position.y = -0.98;
+  body.add(aura);
+  rig.auraRing = aura;
+
+  rig.height = 2.3;
+  rig.glowScale = 0.45;
+}
+
 /* ───────────────────────────── 샌즈 (언더테일) ───────────────────────────── */
 function buildSans(g, m, rig) {
   const boneMat = mat(0xf8f8f2, { roughness: 0.55 });
@@ -3292,7 +3387,7 @@ const BUILDERS = {
   golem_fire: buildElementalGolem, golem_water: buildElementalGolem, golem_grass: buildElementalGolem,
   golem_electric: buildElementalGolem, golem_ice: buildElementalGolem,
   goblin: buildGoblin,
-  strong_chicken: buildStrongChicken, pigeon_god: buildPigeonGod, sans: buildSans,
+  strong_chicken: buildStrongChicken, pigeon_god: buildPigeonGod, king_pig: buildKingPig, sans: buildSans,
   sans_p2: buildSans, sans_p3: buildSans,
   mammoth: buildMammoth, hydra: buildHydra, king_kong: buildKingKong, hero: buildHero,
   knight: buildKnight, last_knight: buildLastKnight, archer: buildArcher, ninja: buildNinja,
@@ -3316,7 +3411,7 @@ export const ATTACK_STYLE = {
   golem_fire: 'smash', golem_water: 'smash', golem_grass: 'smash',
   golem_electric: 'smash', golem_ice: 'smash',
   strong_chicken: 'bite', sans: 'claw', sans_p2: 'claw', sans_p3: 'claw',
-  pigeon_god: 'bite',
+  pigeon_god: 'bite', king_pig: 'gore',
   mammoth: 'gore', hydra: 'bite', king_kong: 'smash', hero: 'claw',
   knight: 'slash', last_knight: 'smash', archer: 'shoot', ninja: 'slash',
   samurai: 'slash', cowboy: 'shoot', soldier: 'shoot', gunslinger: 'shoot',
@@ -3599,6 +3694,11 @@ export function animateRig(rig, s) {
     rig.halo.material.opacity = Math.min(0.95, pulse);
     const hs = 1 + Math.sin(rig.t * 1.8) * 0.05 + sk * 0.12;
     rig.halo.scale.set(hs, hs, hs);
+  }
+  // 👑 킹돼지 — 망토가 바람에 펄럭이고 돌진할 때 뒤로 날린다
+  if (rig.cape) {
+    rig.cape.rotation.z = Math.sin(rig.t * 1.6) * 0.06;
+    rig.cape.rotation.x = 0.05 + Math.sin(rig.t * 1.1) * 0.05 + sk * 0.28 + Math.min(0.22, (speed || 0) * 0.03);
   }
   // 빛나는 시안 눈 (샌즈)
   if (rig.eyeGlow) {

@@ -113,6 +113,7 @@ export class Sfx {
     if (kind === 'gasterBlast') return this.laser();
     if (kind === 'featherStorm') return this.whoosh();
     if (kind === 'divineWing') return this.feather();
+    if (kind === 'kingPig') return this.roar();
     if (kind === 'shieldCharge') return this.shieldBash();
     if (kind === 'lastGreatsword') return this.shockwave();
     if (kind === 'arrowVolley') return this.bow();

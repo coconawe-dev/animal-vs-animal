@@ -405,6 +405,7 @@ function ensureParty() {
       onStatus: (text) => ui.setPartyStatus(text),
       onBattle: (b) => enterPartyBattle(b),
       onClosed: (reason) => onPartyClosed(reason),
+      onKick: (info) => { if (info && info.message) ui.toast(`🚫 ${info.message}`); },
     });
   }
   return app.party;
@@ -547,7 +548,9 @@ function onPartyClosed(reason) {
   app.mode = 'sandbox';
   app.partyInRoom = false;
   restoreSandboxFromParty();
-  ui.toast(reason === 'host-left' ? '방장이 나가서 파티가 닫혔습니다' : '파티 연결이 끊겼습니다');
+  ui.toast(reason === 'host-left' ? '방장이 나가서 파티가 닫혔습니다'
+    : reason === 'kicked' ? '20초 동안 응답이 없어 파티에서 나갔습니다'
+    : '파티 연결이 끊겼습니다');
   if (phase !== 'preview') backToBuilder();
   refreshPreview();
   ui.render();
@@ -982,7 +985,7 @@ const SK_COLORS = {
   bloodFrenzy: 0xff5a8a, deepBite: 0xd8e8ff, tidalJaw: 0x6fd8ff,
   abyssVortex: 0x4a8aff, rockCrush: 0xc0a878, dragonBreath: 0xff6a2a,
   sneakStrike: 0xa8ff6a,
-  featherStorm: 0xffe9a8, gasterBlast: 0x9ff4ff, divineWing: 0xffe9a8,
+  featherStorm: 0xffe9a8, gasterBlast: 0x9ff4ff, divineWing: 0xffe9a8, kingPig: 0xffd76a,
   tuskQuake: 0xffd9a0, tripleVenom: 0x9bf06a, kongQuake: 0xffb066, heroPunch: 0xffd166,
   fireNova: 0xff7a2a, tidalCrush: 0x4fd3ff, vineGrasp: 0x8dff7a, chainStorm: 0xffe85a, frostStorm: 0xbdf2ff,
   shieldCharge: 0xc8d8ff, lastGreatsword: 0xffc23a, arrowVolley: 0xd8e8a0, shadowSlash: 0xc8a0ff,
@@ -1123,6 +1126,25 @@ function handleEvent(ev) {
       effects.lightJudgment(ev.x, ev.z, ev.ang || 0, ev.len || 24);
       sfx.gaster();
       stage.shake = Math.max(stage.shake, 0.3);
+      break;
+    }
+    case 'pigQuake': {
+      effects.pigQuake(ev.x, ev.z, ev.r || 7.6);
+      sfx.slam();
+      sfx.roar();
+      stage.shake = Math.max(stage.shake, 0.6);
+      break;
+    }
+    case 'royalCharge': {
+      effects.royalCharge(ev.x, ev.z, ev.ang || 0, ev.len || 9);
+      sfx.whoosh();
+      stage.shake = Math.max(stage.shake, 0.3);
+      break;
+    }
+    case 'kingRoar': {
+      effects.kingRoar(ev.x, ev.z, ev.r || 8.2);
+      sfx.roar();
+      stage.shake = Math.max(stage.shake, 0.28);
       break;
     }
     case 'boneBarrage': {

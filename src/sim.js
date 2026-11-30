@@ -918,7 +918,7 @@ function castPigeonGodKit(state, u, target, s, k) {
     for (const e of state.units) {
       if (e.dead || e.team === u.team) continue;
       if (dist2(u.x, u.z, e.x, e.z) > k.radius + 0.5) continue;
-      const dmg = applyDamage(state, u, e, atk * k.power, {});
+      const dmg = applyDamage(state, u, e, atk * k.power, { pierce: !!k.pierce });
       if (dmg > 0) {
         stunUnit(state, e, k.stun);
         knock(state, e, e.x - u.x, e.z - u.z, k.knock, { launch: true });
@@ -952,12 +952,61 @@ function castPigeonGodKit(state, u, target, s, k) {
     for (const e of state.units) {
       if (e.dead || e.team === u.team) continue;
       if (pointSegDist(e.x, e.z, u.x, u.z, ex, ez) <= (k.radius || 1.9)) {
-        const dmg = applyDamage(state, u, e, atk * k.power, { pierce: true, element: 'gold' });
+        const dmg = applyDamage(state, u, e, atk * k.power, { pierce: k.pierce !== false, element: 'gold' });
         if (dmg > 0) {
           if (k.stun) stunUnit(state, e, k.stun);
           knock(state, e, e.x - u.x, e.z - u.z, 6);
         }
       }
+    }
+  }
+  void s;
+}
+
+/* ─────────── 👑 킹돼지 — 대왕 배치기 · 왕실 돌진 · 왕관의 위엄 ─────────── */
+
+function castKingPigKit(state, u, target, s, k) {
+  const atk = u.atk;
+  const tx = target ? target.x : u.x + Math.sin(u.facing) * 6;
+  const tz = target ? target.z : u.z + Math.cos(u.facing) * 6;
+  const ang = Math.atan2(tx - u.x, tz - u.z);
+
+  if (k.id === 'pigQuake') {
+    // 대왕 배치기 — 몸을 들어 내리쳐 지진 같은 광역 충격파와 강한 넉back
+    u.facing = ang;
+    emit(state, { type: 'pigQuake', uid: u.uid, x: u.x, z: u.z, r: k.radius, ang });
+    for (const e of state.units) {
+      if (e.dead || e.team === u.team) continue;
+      if (dist2(u.x, u.z, e.x, e.z) > k.radius + 0.5) continue;
+      const dmg = applyDamage(state, u, e, atk * k.power, { pierce: !!k.pierce });
+      if (dmg > 0) {
+        stunUnit(state, e, k.stun);
+        knock(state, e, e.x - u.x, e.z - u.z, k.knock, { launch: true });
+      }
+    }
+    emit(state, { type: 'quake', x: u.x, z: u.z, r: k.radius, big: true });
+  } else if (k.id === 'royalCharge') {
+    // 왕실 돌진 — 왕관을 앞세우고 짓밟으며 돌진
+    const d = Math.max(2, Math.hypot(tx - u.x, tz - u.z));
+    const dist = Math.min(k.dash || 9, d + 2.0);
+    u.facing = ang;
+    startDash(u, {
+      vx: Math.sin(ang) * 17, vz: Math.cos(ang) * 17, dist,
+      width: k.width || 3.0, dmg: atk * k.power, stun: k.stun,
+      knock: k.knock, kind: 'royalCharge', immune: true, pierce: true,
+    });
+    emit(state, { type: 'royalCharge', uid: u.uid, x: u.x, z: u.z, ang, len: dist });
+  } else if (k.id === 'kingRoar') {
+    // 왕관의 위엄 — 왕관이 빛나며 주변 적을 위압(둔화)하고 자신은 방어 강화
+    emit(state, { type: 'kingRoar', uid: u.uid, x: u.x, z: u.z, r: k.radius });
+    u.armorBuff = Math.max(u.armorBuff, k.armorUp || 0.14);
+    u.armorT = k.armorTime || 5;
+    for (const e of state.units) {
+      if (e.dead || e.team === u.team) continue;
+      if (dist2(u.x, u.z, e.x, e.z) > k.radius + 0.5) continue;
+      applyDamage(state, u, e, atk * k.power, {});
+      slowUnit(state, e, k.slow, k.slowTime);
+      knock(state, e, e.x - u.x, e.z - u.z, k.knock || 8);
     }
   }
   void s;
@@ -1013,6 +1062,14 @@ function tryCastSkill(state, u, target, d, opts = {}) {
       if (!target) return false;
       if (kitSkill && kitSkill.id === 'wingBuffet' && countEnemiesIn(state, u, kitSkill.radius || 7.4) < 1) return false;
       if (d > castRange + 0.8) return false;
+      break;
+    }
+    case 'kingPig': {
+      if (!target) return false;
+      const r = kitSkill && kitSkill.radius ? kitSkill.radius : castRange;
+      if (kitSkill && kitSkill.id === 'pigQuake') {
+        if (countEnemiesIn(state, u, r) < 1 || d > r + 1.2) return false;
+      } else if (d > castRange + 0.8) return false;
       break;
     }
     case 'roar':
@@ -1146,6 +1203,9 @@ function tryCastSkill(state, u, target, d, opts = {}) {
       break;
     case 'divineWing':
       castPigeonGodKit(state, u, target, s, kitSkill);
+      break;
+    case 'kingPig':
+      castKingPigKit(state, u, target, s, kitSkill);
       break;
     case 'gasterBlast':
       castSansKit(state, u, target, s, kitSkill);

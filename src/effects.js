@@ -536,6 +536,56 @@ export class Effects {
     }
   }
 
+  /* ───────── 👑 킹돼지 연출 ───────── */
+
+  // 대왕 배치기 — 지면이 갈라지고 흙먼지·돌조각과 함께 충격파가 퍼진다
+  pigQuake(x, z, r = 7.6) {
+    this.ring(x, z, 1.0, r * 1.25, 0xffd76a, 0.6);
+    this.ring(x, z, 0.6, r * 0.92, 0xd9a0b8, 0.5);
+    this.ring(x, z, 0.35, r * 0.6, 0xfff0d0, 0.4);
+    this.flash(x, 1.4, z, 2.4, 0xffd76a, 0.28);
+    this.burst(x, 1.2, z, 0xd9a06a, 34, 8.5);
+    this.burst(x, 2.0, z, 0xffd76a, 16, 6, { grav: -2 });
+    this.dust(x, z, 30, 0xb08a6a);
+    // 바깥으로 튀는 땅조각
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.3;
+      const d = r * (0.4 + (i % 3) * 0.18);
+      this.burst(x + Math.cos(a) * d, 0.9, z + Math.sin(a) * d, 0x9a7a5a, 8, 6.5);
+    }
+  }
+
+  // 왕실 돌진 — 왕관을 앞세운 돌진로 뒤에 먼지 기둥이 남는다
+  royalCharge(x, z, ang = 0, len = 9) {
+    const steps = 6;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const bx = x + Math.sin(ang) * len * t;
+      const bz = z + Math.cos(ang) * len * t;
+      this.burst(bx, 0.7, bz, 0xe8b4a0, 7, 5.2);
+      this.dust(bx, bz, 5, 0xb08a6a);
+      if (i === steps) {
+        this.ring(bx, bz, 0.6, 3.4, 0xffd76a, 0.42);
+        this.flash(bx, 1.5, bz, 2.0, 0xffe9a8, 0.26);
+      }
+    }
+    this.flash(x, 1.4, z, 1.6, 0xffd76a, 0.2);
+    this.ring(x, z, 0.4, 2.6, 0xffd76a, 0.36);
+  }
+
+  // 왕관의 위엄 — 왕관에서 황금 빛 고리가 사방으로 퍼진다
+  kingRoar(x, z, r = 8.2) {
+    this.ring(x, z, 0.8, r * 1.1, 0xffd76a, 0.62);
+    this.ring(x, z, 0.4, r * 0.7, 0xffe9a8, 0.5);
+    this.flash(x, 2.4, z, 2.0, 0xffe9a8, 0.3);
+    this.burst(x, 2.2, z, 0xffd76a, 20, 4.4, { grav: -1.6 });
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      this.beam(x, 2.4, z, x + Math.sin(a) * r * 0.75, 1.0, z + Math.cos(a) * r * 0.75, 0xffd76a, 0.18);
+    }
+    this.dust(x, z, 16, 0xe0c8a0);
+  }
+
   // 히드라 — 세 갈래 맹독 브레스
   venomBreath(x, z, ang = 0, len = 12) {
     const steps = 8;

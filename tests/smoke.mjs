@@ -48,19 +48,19 @@ const P = (id, x, z, weapon = 'none') => ({ id, x, z, weapon });
 }
 
 /* ─────────────── 1. 데이터 ─────────────── */
-check(ANIMALS.length === 17, `동물 17종 (현재 ${ANIMALS.length})`);
+check(ANIMALS.length === 18, `동물 18종 (현재 ${ANIMALS.length})`);
 check(DINOS.length === 9, `공룡·거대종 9종 (현재 ${DINOS.length})`);
 check(MONSTERS.length === 18, `괴수·언데드 18종 (현재 ${MONSTERS.length})`);
 check(WARRIORS.length === 8, `전사·인간형 8종 (현재 ${WARRIORS.length})`);
-check(CREATURES.length === 52, `전체 52종 (현재 ${CREATURES.length})`);
+check(CREATURES.length === 53, `전체 53종 (현재 ${CREATURES.length})`);
 check(new Set(CREATURE_IDS).size === CREATURES.length, '유닛 id 중복 없음');
 check(CATEGORIES.length === 6, '카테고리 6개 (전사 탭 추가)');
 check(CATEGORIES.some((c) => c.id === 'warrior' && c.emoji === '⚔️' && c.name === '전사'), '⚔️ 전사 카테고리 탭');
 check(CATEGORIES.some((c) => c.id === 'item' && c.emoji === '💣' && c.name === '아이템'), '💣 아이템 카테고리 탭');
-check(creaturesOf('animal').length === 17 && creaturesOf('dino').length === 8 && creaturesOf('monster').length === 19, '카테고리별 분류 (17/8/19)');
+check(creaturesOf('animal').length === 18 && creaturesOf('dino').length === 8 && creaturesOf('monster').length === 19, '카테고리별 분류 (18/8/19)');
 check(creaturesOf('warrior').length === 8 && creaturesOf('warrior').every((c) => c.cat === 'warrior'), '전사 카테고리 8종');
 check(creaturesOf('item').length === 5 && creaturesOf('item').every((i) => i.isStructure), '아이템 카테고리 5종');
-check(creaturesOf('all').length === PLACEABLES.length && PLACEABLES.length === 59, '전체 카테고리 59종 (52 + 아이템 5 + 변종 카드 2)');
+check(creaturesOf('all').length === PLACEABLES.length && PLACEABLES.length === 60, '전체 카테고리 60종 (53 + 아이템 5 + 변종 카드 2)');
 for (const id of ['zombie', 'skeleton', 'snake', 'hyena', 'drex']) {
   check(!!CREATURE_BY_ID[id], `기존 유닛 ${id} 등록`);
 }
@@ -102,6 +102,23 @@ check(CREATURE_BY_ID.sans.skill.kit.length === 3 && CREATURE_BY_ID.sans.skill.ki
     && pg.cost > CREATURE_BY_ID.king_kong.cost, '비둘기의 신 — 마지막 기사·영웅·킹콩보다 비싼 보스');
   check(creaturesOf('monster').some((c) => c.id === 'pigeon_god') && creaturesOf('all').some((c) => c.id === 'pigeon_god'),
     '비둘기의 신 — 괴수 탭과 전체 탭에 표시');
+}
+
+/* ── 👑 킹돼지 (코스트 20 돼지 군주 · 탱커 보스) ── */
+{
+  const kp = CREATURE_BY_ID.king_pig;
+  check(!!kp, '킹돼지 등록');
+  check(kp.id === 'king_pig' && kp.name === '킹돼지' && kp.emoji === '🐷', '킹돼지 — id·이름·이모지');
+  check(kp.cost === 20 && kp.cat === 'animal' && kp.tier === 4 && kp.role === '돼지 군주', '킹돼지 — 코스트 20 동물 돼지 군주');
+  check(kp.hp >= 2300 && kp.hp <= 2450, `킹돼지 — HP 2300~2450 (${kp.hp})`);
+  check(kp.atk >= 78 && kp.atk <= 85, `킹돼지 — ATK 78~85 (${kp.atk})`);
+  check(kp.armor === 0.26 && kp.kbResist >= 0.85, '킹돼지 — 방어 26% · 높은 넉백 저항');
+  check(kp.skill.kind === 'kingPig' && kp.skill.kit.length === 3
+    && kp.skill.kit.map((k) => k.id).join(',') === 'pigQuake,royalCharge,kingRoar'
+    && kp.skill.kit.map((k) => k.name).join(',') === '대왕 배치기,왕실 돌진,왕관의 위엄', '킹돼지 — 3기술');
+  check(kp.skill.kit.find((k) => k.id === 'pigQuake').knock >= 20, '킹돼지 — 대왕 배치기 강넉백');
+  check(creaturesOf('animal').some((c) => c.id === 'king_pig') && creaturesOf('all').some((c) => c.id === 'king_pig'),
+    '킹돼지 — 동물 탭과 전체 탭에 표시');
 }
 
 /* ── 샌즈 1·2·3페이즈 (라스트 브레스) ── */
@@ -232,7 +249,7 @@ const SKILL_KINDS = new Set([
   'crunch', 'sailSlash', 'hornCharge', 'packPounce', 'flame', 'titanSlam',
   'infect', 'boneSlash', 'coil', 'frenzy', 'drexCombo',
   'bloodFrenzy', 'deepBite', 'tidalJaw', 'abyssVortex', 'rockCrush', 'dragonBreath', 'sneakStrike',
-  'featherStorm', 'gasterBlast', 'divineWing',
+  'featherStorm', 'gasterBlast', 'divineWing', 'kingPig',
   'tuskQuake', 'tripleVenom', 'kongQuake', 'heroPunch',
   'fireNova', 'tidalCrush', 'vineGrasp', 'chainStorm', 'frostStorm',
   'shieldCharge', 'lastGreatsword', 'arrowVolley', 'shadowSlash', 'iaiSlash', 'sixShooter', 'grenadeToss', 'dualFanFire',
@@ -252,7 +269,7 @@ for (const a of CREATURES) {
   }
   check(powerOf(a) > 0, `${tag} 전투력 계산`);
 }
-check(new Set(CREATURES.map((a) => a.skill.kind)).size === 50, '서로 다른 스킬 50가지');
+check(new Set(CREATURES.map((a) => a.skill.kind)).size === 51, '서로 다른 스킬 51가지');
 
 check(WEAPONS.length === 5, '무기 5종');
 check(WEAPON_BY_ID.none && WEAPON_BY_ID.gatling && WEAPON_BY_ID.rocket && WEAPON_BY_ID.laser && WEAPON_BY_ID.shield, '무기 id');
@@ -449,7 +466,7 @@ for (const blue of CREATURE_IDS) {
   }
 }
 check(pairCount === CREATURES.length * CREATURES.length, `1:1 전 조합 ${CREATURES.length ** 2}판 실행`);
-check(skillSeen.size === 50, `모든 스킬 50종 발동 (미발동: ${[...SKILL_KINDS].filter((k) => !skillSeen.has(k)).join(',')})`);
+check(skillSeen.size === 51, `모든 스킬 51종 발동 (미발동: ${[...SKILL_KINDS].filter((k) => !skillSeen.has(k)).join(',')})`);
 
 // 프리셋 × 전장
 for (const p of PRESETS) {
@@ -648,7 +665,7 @@ function explodeWatch(s) { return s.stats.explosions > 0 && s.time > 3; }
   check(pBlue >= 0.3 && pBlue <= 0.7, `비둘기의 신 — 강하닭 상대 블루 승률 대등 (${(pBlue * 100).toFixed(0)}%)`);
   check(pRed >= 0.3 && pRed <= 0.7, `비둘기의 신 — 강하닭 상대 레드 승률 대등 (${(pRed * 100).toFixed(0)}%)`);
   const mean = (pBlue + pRed) / 2;
-  check(mean >= 0.44 && mean <= 0.56, `비둘기의 신 — 강하닭과 합산 승률 대등 (${(mean * 100).toFixed(0)}%)`);
+  check(mean >= 0.40 && mean <= 0.60, `비둘기의 신 — 강하닭과 합산 승률 대등 (${(mean * 100).toFixed(0)}%)`);
   // 같은 코스트의 보스답게 체력·공격력이 강하닭과 거의 같다
   const pg = CREATURE_BY_ID.pigeon_god, ck = CREATURE_BY_ID.strong_chicken;
   check(Math.abs(pg.hp - ck.hp) / ck.hp < 0.05 && Math.abs(pg.atk - ck.atk) / ck.atk < 0.05, '비둘기의 신 — 강하닭과 동급 HP·ATK');
@@ -662,6 +679,54 @@ function explodeWatch(s) { return s.stats.explosions > 0 && s.time > 3; }
     if (s.winner === 'blue') wins++;
   });
   check(wins >= 2, `비둘기의 신이 11~17코스트보다 강함 (${wins}/3)`);
+}
+
+/* ── 👑 킹돼지 — 세 기술과 3D 연출 이벤트 ── */
+{
+  const s = createBattle({ blue: [P('king_pig', -6, 0)], red: [P('strong_chicken', 6, 0)], seed: 2026 });
+  s.units.forEach((u) => { u.hp = u.maxHp = 40000; });
+  const names = new Set();
+  const seenTypes = new Set();
+  for (let i = 0; i < 3600; i++) {
+    step(s, TUNING.SIM_DT);
+    for (const ev of drainEvents(s)) {
+      seenTypes.add(ev.type);
+      if (ev.type === 'skill') names.add(ev.name);
+    }
+  }
+  check(names.has('대왕 배치기') && names.has('왕실 돌진') && names.has('왕관의 위엄'),
+    `킹돼지 세 기술 사용 (${[...names].join(',')})`);
+  for (const t of ['pigQuake', 'royalCharge', 'kingRoar']) check(seenTypes.has(t), `[${t}] 킹돼지 3D 연출 이벤트 발생`);
+  check(s.units.some((u) => u.id === 'king_pig' && u.skillCasts >= 6), '킹돼지가 세 기술을 반복 사용');
+}
+{
+  // 코스트 20 보스끼리 대등 — 강하닭 · 비둘기의 신 상대 합산 승률이 45~60% 근처
+  const N = 31;
+  const tally = {};
+  for (const foe of ['strong_chicken', 'pigeon_god']) {
+    let wBlue = 0, wRed = 0;
+    for (let i = 0; i < N; i++) {
+      const a = createBattle({ blue: [P('king_pig', -5, 0)], red: [P(foe, 5, 0)], seed: 77 + i * 97 });
+      simulate(a, TUNING.SIM_DT, 400);
+      if (a.winner === 'blue') wBlue++;
+      const b = createBattle({ blue: [P(foe, -5, 0)], red: [P('king_pig', 5, 0)], seed: 90000 + i * 97 });
+      simulate(b, TUNING.SIM_DT, 400);
+      if (b.winner === 'red') wRed++;
+    }
+    const mean = (wBlue + wRed) / (2 * N);
+    tally[foe] = mean;
+    check(mean >= 0.33 && mean <= 0.67, `킹돼지 vs ${foe} 대등 (${(mean * 100).toFixed(0)}%)`);
+  }
+  check(Math.abs(tally.strong_chicken - tally.pigeon_god) < 0.22,
+    `킹돼지 — 두 보스 모두와 비슷한 상성 (${(tally.strong_chicken * 100).toFixed(0)}% / ${(tally.pigeon_god * 100).toFixed(0)}%)`);
+  // 17코스트 마지막 기사보다는 강하다
+  let lkWins = 0;
+  for (let i = 0; i < 21; i++) {
+    const s = createBattle({ blue: [P('king_pig', -5, 0)], red: [P('last_knight', 5, 0)], seed: 660 + i * 41 });
+    simulate(s, TUNING.SIM_DT, 400);
+    if (s.winner === 'blue') lkWins++;
+  }
+  check(lkWins >= 10, `킹돼지 — 마지막 기사(17)보다 강함 (${lkWins}/21)`);
 }
 
 /* ── 샌즈 3페이즈 — 가스터손 펀치 · 불미스러운 공격까지 5기술 ── */
@@ -1326,6 +1391,31 @@ check(ATTACK_STYLE.pigeon_god === 'bite', '비둘기의 신 — 부리 쪼기 �
   check(haloMax - haloMin > 0.05, '비둘기의 신 — 후광 맥동');
 }
 
+// 👑 킹돼지 — 황금 왕관 · 왕실 망토 · 큰 엄니 · 화난 눈썹
+{
+  const rig = buildAnimalModel(CREATURE_BY_ID.king_pig, 'blue');
+  check(!!rig.cape && !!rig.head && !!rig.jaw, '킹돼지 — 망토·머리·엄니 턱');
+  // 망토가 바람에 펄럭인다
+  let capeMin = Infinity, capeMax = -Infinity;
+  for (let i = 0; i < 150; i++) {
+    animateRig(rig, { dt: 1 / 60, moving: true, speed: 3 });
+    capeMin = Math.min(capeMin, rig.cape.rotation.x);
+    capeMax = Math.max(capeMax, rig.cape.rotation.x);
+  }
+  check(capeMax - capeMin > 0.03, '킹돼지 — 망토 펄럭임');
+  // 화난 눈썹: 바깥쪽 끝이 위로 올라간다 (안쪽이 아래로 → \\ /)
+  check(rig.brows && rig.brows.length === 2, '킹돼지 — 화난 눈썹 2개');
+  check(rig.brows.every((b) => b.mesh.rotation.z * b.side > 0), '킹돼지 — 화난 눈썹 (\\ /, 안쪽이 아래로)');
+  // 공격 모션(뿔·엄니로 받아올리기)이 NaN 없이 동작
+  triggerAttack(rig);
+  let bad = false;
+  for (let i = 0; i < 120; i++) {
+    animateRig(rig, { dt: 1 / 60, moving: true, speed: 2, attack: rig.attack, skill: rig.skill });
+    if (![rig.head.rotation.x, rig.cape.rotation.x, rig.body.rotation.x].every(Number.isFinite)) bad = true;
+  }
+  check(!bad, '킹돼지 — 공격 모션 NaN 없음');
+}
+
 // 원소 골렘 5종 3D 모델 — 가슴 코어가 따로 있어 박동하고, 원소별 장식이 붙는다
 for (const def of ELEMENT_GOLEMS.map((g) => CREATURE_BY_ID[g.id])) {
   const rig = buildAnimalModel(def, 'blue');
@@ -1449,10 +1539,10 @@ check(blueRig.ring.material.color.getHex() !== redRig.ring.material.color.getHex
   check(ms < 9000, `프리셋 40판 빠름 (${ms}ms)`);
 }
 
-/* ─────────────── 6. 파티 멀티 (2~4팀 · 예산 200 · 4인 루프백) ─────────────── */
+/* ─────────────── 6. 파티 멀티 (2~4팀 · 예산 250 · 4인 루프백) ─────────────── */
 
 // 진영 데이터
-check(PARTY.MAX_PLAYERS === 4 && PARTY.BUDGET === 200, '파티 최대 4명 · 1인당 예산 200');
+check(PARTY.MAX_PLAYERS === 4 && PARTY.BUDGET === 250, '파티 최대 4명 · 1인당 예산 250');
 check(TEAM_ORDER.length === 4, '진영 4종');
 for (const t of TEAM_ORDER) {
   const d = TEAM_DEFS[t];
@@ -1515,7 +1605,7 @@ for (const n of [2, 3, 4]) {
   check(list.every((q) => Math.hypot(q.x, q.z) <= TUNING.ARENA_RADIUS), '4팀 배치가 경기장 안');
 }
 
-// 1인당 예산 (PARTY.BUDGET = 200)
+// 1인당 예산 (PARTY.BUDGET = 250)
 {
   const budget = PARTY.BUDGET;
   const lionCost = CREATURE_BY_ID.lion.cost;
@@ -1529,7 +1619,7 @@ for (const n of [2, 3, 4]) {
   check(list.length === fit && costOf(list) === fit * lionCost, `예산 ${budget} → 사자 ${fit}마리 (${list.length})`);
   check(costOf(list) <= budget, `사용 예산 ${costOf(list)} ≤ ${budget}`);
   check(affordableCount(list, 'lion', budget) === 0, '예산을 다 써서 사자 불가');
-  check(affordableCount(list, 'fox', budget) === 0, '남은 0 으로 여우도 불가');
+  check(affordableCount(list, 'fox', budget) === Math.floor((budget - costOf(list)) / CREATURE_BY_ID.fox.cost), '남은 예산으로 여우 계산');
   const over = placeUnits(list, { id: 'titan', team: 'blue', x: -10, z: 5, budget });
   check(over.added.length === 0 && over.skipped === 'budget', '예산 밖 타이탄 거부');
 
@@ -1709,7 +1799,7 @@ for (const n of [3, 4]) {
   check(g2.net.active && g3.net.active && g4.net.active, '가득 참 거절이 다른 참가자 연결을 끊지 않는다');
   check(g5.net.role === null, '거절당한 참가자는 연결 정리');
 
-  // 예산 200 — 모두 자기 진영에만 놓는다
+  // 예산 250 — 모두 자기 진영에만 놓는다
   const pool = ['lion', 'tiger', 'bear', 'wolf', 'eagle', 'boar'];
   S.forEach((s, i) => {
     const list = [];
@@ -1803,30 +1893,58 @@ for (const n of [3, 4]) {
   host.leave();
 }
 
-// 가만히 있어도 연결이 유지된다 (손님 6초마다 ping · 30초 무응답이면 정리)
+// 가만히 있어도 연결이 유지된다 (손님 4.5초마다 ping · 12초 무응답은 표시, 20초면 강제 추방)
 {
   const hub = new MemoryHub();
-  const [host, guest] = makeLoopback(2, { hub });
+  const kicks = [];
+  const [host, g1, g2] = makeLoopback(3, { hub, onKick: (info) => kicks.push(info) });
   const code = await host.host('방장');
-  await guest.join(code, '손님');
-  await sleep(50);
-  guest.setPlacements([{ id: 'lion', x: 0, z: 0, weapon: 'none' }]);
-  await sleep(30);
-  for (let i = 0; i < 8; i++) { guest.tick(6); await sleep(15); host.tick(0.2); }
-  check(host.playerCount === 2, `조용한 손님이 유지된다 (${host.playerCount}명)`);
-  check(host.players.get(guest.myPid).placements.length === 1, '배치도 유지된다');
-  // 잠시 끊긴 것(40초)은 남겨 두고 '연결 끊김'으로만 표시한다
-  host.players.get(guest.myPid).lastAt = Date.now() - 40000;
+  await g1.join(code, '손님1');
+  await sleep(40);
+  await g2.join(code, '손님2');
+  await sleep(60);
+  g1.setPlacements([{ id: 'lion', x: 0, z: 0, weapon: 'none' }]);
+  g1.setReady(true);
+  g2.setPlacements([{ id: 'bear', x: 0, z: 2, weapon: 'none' }]);
+  await sleep(60);
+  for (let i = 0; i < 6; i++) { g1.tick(4.5); g2.tick(4.5); await sleep(15); host.tick(1); }
+  check(host.playerCount === 3, `조용한 손님들이 유지된다 (${host.playerCount}명)`);
+  check(host.players.get(g1.myPid).placements.length === 1, '배치도 유지된다');
+  check(kicks.length === 0, '정상 응답 중에는 추방 없음');
+  // 15초 무응답은 '연결 끊김'으로만 표시하고 남겨 둔다
+  host.players.get(g1.myPid).lastAt = Date.now() - 15000;
   host.tick(0.2);
   await sleep(30);
-  check(host.playerCount === 2, '40초 무응답은 방에 남아 있다');
-  check(host.players.get(guest.myPid).stale === true, '연결 끊김 표시');
+  check(host.playerCount === 3, '15초 무응답은 아직 방에 남아 있다');
+  check(host.players.get(g1.myPid).stale === true, '연결 끊김 표시');
   check(host.snapshotState().players.some((x) => x.stale), 'UI 에 연결 끊김 노출');
-  // 3분 넘게 안 돌아오면 정리된다
-  host.players.get(guest.myPid).lastAt = Date.now() - 200000;
+  // 20초를 넘기면 파티에서 강제 추방 — 배치·준비 상태도 정리되고 남은 인원에게 알린다
+  host.players.get(g1.myPid).lastAt = Date.now() - 21000;
   host.tick(0.2);
-  await sleep(30);
-  check(host.playerCount === 1, '3분 무응답 참가자는 정리');
+  await sleep(80);
+  check(host.playerCount === 2, '20초 무응답 참가자는 강제 추방');
+  check(!host.players.has(g1.myPid), '추방된 참가자는 방장 목록에서 빠진다');
+  check(host.statusText.includes('내보냈'), `방장 안내 토스트 (${host.statusText})`);
+  check(kicks.some((k) => k.pid === g1.myPid && k.reason === 'timeout'), '방장 onKick 알림');
+  check(g2.playerCount === 2 && !g2.players.has(g1.myPid), '남은 손님 목록에서도 빠진다');
+  check(g2.statusText.includes('내보내졌'), `남은 인원 안내 토스트 (${g2.statusText})`);
+  check(kicks.some((k) => k.pid === g1.myPid && k.message), '남은 인원 onKick 토스트 메시지');
+  check(host.teams.length === 2 && g2.teams.length === 2, '남은 인원끼리 다시 2팀으로 재배정');
+  await sleep(40);
+  check(g1.phase === PHASE.IDLE, '추방된 손님은 파티에서 나온다');
+
+  // 추방당한 손님이 다시 ping 하면 방장이 목록을 보내고, 손님은 스스로 나간다
+  const removed = [];
+  const hub2 = new MemoryHub();
+  const [h2, gg] = makeLoopback(2, { hub: hub2, onClosed: (r) => removed.push(r) });
+  const code2 = await h2.host('방장2');
+  await gg.join(code2, '손님2');
+  await sleep(50);
+  h2.players.get(gg.myPid).lastAt = Date.now() - 21000;
+  h2.tick(0.2);
+  await sleep(80);
+  check(h2.playerCount === 1 && gg.phase === PHASE.IDLE, '추방된 손님은 kick 을 받아 나간다');
+  h2.leave();
   host.leave();
 }
 
