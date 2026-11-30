@@ -1,6 +1,9 @@
 // 오프라인 스모크 테스트 — DOM/WebGL 없이 ARBS 배틀 로직·배치·무기·3D 리그를 검증한다.
 // 실행: node tests/smoke.mjs
 import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import * as THREE from '../vendor/three.module.js';
 import {
   ANIMALS, DINOS, MONSTERS, CREATURES, CREATURE_IDS, CREATURE_BY_ID, ANIMAL_BY_ID,
@@ -34,6 +37,15 @@ function check(cond, msg) {
 }
 const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
 const P = (id, x, z, weapon = 'none') => ({ id, x, z, weapon });
+
+/* ─────────────── 0. 모듈 구문 (DOM 의존 모듈 포함) ─────────────── */
+{
+  const srcDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
+  for (const f of fs.readdirSync(srcDir).filter((n) => n.endsWith('.js'))) {
+    const r = spawnSync(process.execPath, ['--check', path.join(srcDir, f)], { encoding: 'utf8' });
+    check(r.status === 0, `[src/${f}] 문법 오류 없음 ${(r.stderr || '').split('\n')[3] || ''}`.trim());
+  }
+}
 
 /* ─────────────── 1. 데이터 ─────────────── */
 check(ANIMALS.length === 17, `동물 17종 (현재 ${ANIMALS.length})`);

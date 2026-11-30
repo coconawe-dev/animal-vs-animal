@@ -536,7 +536,8 @@ export class Effects {
     }
   }
 
-  // 히드라 — 세 갈래 맹독 브레스  venomBreath(x, z, ang = 0, len = 12) {
+  // 히드라 — 세 갈래 맹독 브레스
+  venomBreath(x, z, ang = 0, len = 12) {
     const steps = 8;
     const ex = x + Math.sin(ang) * len;
     const ez = z + Math.cos(ang) * len;
