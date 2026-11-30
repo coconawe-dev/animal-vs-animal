@@ -38,17 +38,17 @@ const P = (id, x, z, weapon = 'none') => ({ id, x, z, weapon });
 /* ─────────────── 1. 데이터 ─────────────── */
 check(ANIMALS.length === 17, `동물 17종 (현재 ${ANIMALS.length})`);
 check(DINOS.length === 9, `공룡·거대종 9종 (현재 ${DINOS.length})`);
-check(MONSTERS.length === 17, `괴수·언데드 17종 (현재 ${MONSTERS.length})`);
+check(MONSTERS.length === 18, `괴수·언데드 18종 (현재 ${MONSTERS.length})`);
 check(WARRIORS.length === 8, `전사·인간형 8종 (현재 ${WARRIORS.length})`);
-check(CREATURES.length === 51, `전체 51종 (현재 ${CREATURES.length})`);
+check(CREATURES.length === 52, `전체 52종 (현재 ${CREATURES.length})`);
 check(new Set(CREATURE_IDS).size === CREATURES.length, '유닛 id 중복 없음');
 check(CATEGORIES.length === 6, '카테고리 6개 (전사 탭 추가)');
 check(CATEGORIES.some((c) => c.id === 'warrior' && c.emoji === '⚔️' && c.name === '전사'), '⚔️ 전사 카테고리 탭');
 check(CATEGORIES.some((c) => c.id === 'item' && c.emoji === '💣' && c.name === '아이템'), '💣 아이템 카테고리 탭');
-check(creaturesOf('animal').length === 17 && creaturesOf('dino').length === 8 && creaturesOf('monster').length === 18, '카테고리별 분류 (17/8/18)');
+check(creaturesOf('animal').length === 17 && creaturesOf('dino').length === 8 && creaturesOf('monster').length === 19, '카테고리별 분류 (17/8/19)');
 check(creaturesOf('warrior').length === 8 && creaturesOf('warrior').every((c) => c.cat === 'warrior'), '전사 카테고리 8종');
 check(creaturesOf('item').length === 5 && creaturesOf('item').every((i) => i.isStructure), '아이템 카테고리 5종');
-check(creaturesOf('all').length === PLACEABLES.length && PLACEABLES.length === 58, '전체 카테고리 58종 (51 + 아이템 5 + 변종 카드 2)');
+check(creaturesOf('all').length === PLACEABLES.length && PLACEABLES.length === 59, '전체 카테고리 59종 (52 + 아이템 5 + 변종 카드 2)');
 for (const id of ['zombie', 'skeleton', 'snake', 'hyena', 'drex']) {
   check(!!CREATURE_BY_ID[id], `기존 유닛 ${id} 등록`);
 }
@@ -72,6 +72,25 @@ check(CREATURE_BY_ID.sans.cost === 15 && CREATURE_BY_ID.sans.cat === 'monster' &
 check(CREATURE_BY_ID.sans.hp < CREATURE_BY_ID.strong_chicken.hp && CREATURE_BY_ID.sans.evasion >= 0.2, '샌즈 — 낮은 체력 · 높은 회피');
 check(CREATURE_BY_ID.sans.skill.kit.length === 3 && CREATURE_BY_ID.sans.skill.kit.map((k) => k.id).join(',') === 'gasterBlast,boneBarrage,boneSpikes',
   '샌즈 — 가스터 블래스터 · 뼈 발사 · 뼈 가시');
+
+/* ── 🕊️ 비둘기의 신 (코스트 20 신성 보스) ── */
+{
+  const pg = CREATURE_BY_ID.pigeon_god;
+  check(!!pg, '비둘기의 신 등록');
+  check(pg.id === 'pigeon_god' && pg.name === '비둘기의 신' && pg.emoji === '🕊️', '비둘기의 신 — id·이름·이모지');
+  check(pg.cost === 20 && pg.cat === 'monster' && pg.tier === 4 && pg.role === '신성 보스', '비둘기의 신 — 코스트 20 괴수 신성 보스');
+  check(pg.hp >= 2000 && pg.hp <= 2150, `비둘기의 신 — HP 2000~2150 (${pg.hp})`);
+  check(pg.atk >= 84 && pg.atk <= 90, `비둘기의 신 — ATK 84~90 (${pg.atk})`);
+  check(pg.armor >= 0.2 && pg.kbResist >= 0.85, '비둘기의 신 — 방어·넉백 저항');
+  check(pg.skill.kind === 'divineWing' && pg.skill.kit.length === 3
+    && pg.skill.kit.map((k) => k.id).join(',') === 'wingBuffet,featherBombard,lightJudgment'
+    && pg.skill.kit.map((k) => k.name).join(',') === '신의 날개짓,성스러운 깃털 폭격,빛의 심판',
+    '비둘기의 신 — 신의 날개짓 · 성스러운 깃털 폭격 · 빛의 심판');
+  check(pg.cost > CREATURE_BY_ID.last_knight.cost && pg.cost > CREATURE_BY_ID.hero.cost
+    && pg.cost > CREATURE_BY_ID.king_kong.cost, '비둘기의 신 — 마지막 기사·영웅·킹콩보다 비싼 보스');
+  check(creaturesOf('monster').some((c) => c.id === 'pigeon_god') && creaturesOf('all').some((c) => c.id === 'pigeon_god'),
+    '비둘기의 신 — 괴수 탭과 전체 탭에 표시');
+}
 
 /* ── 샌즈 1·2·3페이즈 (라스트 브레스) ── */
 for (const id of ['sans_p2', 'sans_p3']) check(!!CREATURE_BY_ID[id], `샌즈 페이즈 유닛 ${id} 등록`);
@@ -201,7 +220,7 @@ const SKILL_KINDS = new Set([
   'crunch', 'sailSlash', 'hornCharge', 'packPounce', 'flame', 'titanSlam',
   'infect', 'boneSlash', 'coil', 'frenzy', 'drexCombo',
   'bloodFrenzy', 'deepBite', 'tidalJaw', 'abyssVortex', 'rockCrush', 'dragonBreath', 'sneakStrike',
-  'featherStorm', 'gasterBlast',
+  'featherStorm', 'gasterBlast', 'divineWing',
   'tuskQuake', 'tripleVenom', 'kongQuake', 'heroPunch',
   'fireNova', 'tidalCrush', 'vineGrasp', 'chainStorm', 'frostStorm',
   'shieldCharge', 'lastGreatsword', 'arrowVolley', 'shadowSlash', 'iaiSlash', 'sixShooter', 'grenadeToss', 'dualFanFire',
@@ -221,7 +240,7 @@ for (const a of CREATURES) {
   }
   check(powerOf(a) > 0, `${tag} 전투력 계산`);
 }
-check(new Set(CREATURES.map((a) => a.skill.kind)).size === 49, '서로 다른 스킬 49가지');
+check(new Set(CREATURES.map((a) => a.skill.kind)).size === 50, '서로 다른 스킬 50가지');
 
 check(WEAPONS.length === 5, '무기 5종');
 check(WEAPON_BY_ID.none && WEAPON_BY_ID.gatling && WEAPON_BY_ID.rocket && WEAPON_BY_ID.laser && WEAPON_BY_ID.shield, '무기 id');
@@ -262,6 +281,8 @@ check(raptorPreset && Math.max(...raptorPreset.blue.map((q) => Math.hypot(q.x, q
 check(PRESETS.some((p) => p.id === 'rocket-elephants' && p.blue.every((q) => q.weapon === 'rocket')), '로켓 코끼리 프리셋');
 check(PRESETS.some((p) => p.id === 'boss-raid' && p.blue.length >= 10), '보스 레이드 프리셋');
 check(PRESETS.some((p) => p.id === 'chicken-sans' && p.blue[0].id === 'strong_chicken' && p.red[0].id === 'sans'), '강하닭 vs 샌즈 프리셋');
+check(PRESETS.some((p) => p.id === 'chicken-vs-pigeon' && p.blue.length === 1 && p.red.length === 1
+  && p.blue[0].id === 'strong_chicken' && p.red[0].id === 'pigeon_god'), '강하닭 vs 비둘기의 신 프리셋 (1 vs 1)');
 check(PRESETS.some((p) => p.id === 'lastbreath-p3' && p.blue[0].id === 'sans_p3' && p.red[0].id === 'strong_chicken'), '라스트 브레스 3페이즈 vs 강하닭 프리셋');
 check(PRESETS.some((p) => p.id === 'new-units-2026'
   && ['mammoth', 'hydra', 'king_kong', 'hero'].every((id) => p.blue.some((q) => q.id === id))), '신규 4종 쇼케이스 프리셋');
@@ -416,7 +437,7 @@ for (const blue of CREATURE_IDS) {
   }
 }
 check(pairCount === CREATURES.length * CREATURES.length, `1:1 전 조합 ${CREATURES.length ** 2}판 실행`);
-check(skillSeen.size === 49, `모든 스킬 49종 발동 (미발동: ${[...SKILL_KINDS].filter((k) => !skillSeen.has(k)).join(',')})`);
+check(skillSeen.size === 50, `모든 스킬 50종 발동 (미발동: ${[...SKILL_KINDS].filter((k) => !skillSeen.has(k)).join(',')})`);
 
 // 프리셋 × 전장
 for (const p of PRESETS) {
@@ -574,6 +595,61 @@ function explodeWatch(s) { return s.stats.explosions > 0 && s.time > 3; }
     if (s.winner === 'blue') wins++;
   });
   check(wins >= 2, `강하닭이 10코스트와의 1:1에서 우세 (${wins}/3)`);
+}
+
+/* ── 🕊️ 비둘기의 신 — 세 기술과 3D 연출 이벤트 ── */
+{
+  const s = createBattle({ blue: [P('pigeon_god', -6, 0)], red: [P('strong_chicken', 6, 0)], seed: 2026 });
+  s.units.forEach((u) => { u.hp = u.maxHp = 40000; });
+  const names = new Set();
+  const seenTypes = new Set();
+  const projKinds = new Set();
+  for (let i = 0; i < 3600; i++) {
+    step(s, TUNING.SIM_DT);
+    for (const ev of drainEvents(s)) {
+      seenTypes.add(ev.type);
+      if (ev.type === 'skill') names.add(ev.name);
+    }
+    for (const p of s.projectiles) projKinds.add(p.kind);
+  }
+  check(names.has('신의 날개짓') && names.has('성스러운 깃털 폭격') && names.has('빛의 심판'),
+    `비둘기의 신 세 기술 사용 (${[...names].join(',')})`);
+  for (const t of ['divineWing', 'featherBombard', 'lightJudgment']) {
+    check(seenTypes.has(t), `[${t}] 비둘기의 신 3D 연출 이벤트 발생`);
+  }
+  check(projKinds.has('feather'), '비둘기의 신 — 성스러운 깃털 다발 투사체');
+  check(s.units.some((u) => u.id === 'pigeon_god' && u.skillCasts >= 6), '비둘기의 신이 세 기술을 반복 사용');
+}
+{
+  // 코스트 20 보스끼리 1:1 대등 — 양 진영 합산 45~55% (개별 판은 변동이 크다)
+  const N = 41;
+  let wBlue = 0, wRed = 0;
+  for (let i = 0; i < N; i++) {
+    const a = createBattle({ blue: [P('pigeon_god', -5, 0)], red: [P('strong_chicken', 5, 0)], seed: 700 + i * 11 });
+    simulate(a, TUNING.SIM_DT, 400);
+    if (a.winner === 'blue') wBlue++;
+    const b = createBattle({ blue: [P('strong_chicken', -5, 0)], red: [P('pigeon_god', 5, 0)], seed: 1700 + i * 11 });
+    simulate(b, TUNING.SIM_DT, 400);
+    if (b.winner === 'red') wRed++;
+  }
+  const pBlue = wBlue / N, pRed = wRed / N;
+  check(pBlue >= 0.3 && pBlue <= 0.7, `비둘기의 신 — 강하닭 상대 블루 승률 대등 (${(pBlue * 100).toFixed(0)}%)`);
+  check(pRed >= 0.3 && pRed <= 0.7, `비둘기의 신 — 강하닭 상대 레드 승률 대등 (${(pRed * 100).toFixed(0)}%)`);
+  const mean = (pBlue + pRed) / 2;
+  check(mean >= 0.44 && mean <= 0.56, `비둘기의 신 — 강하닭과 합산 승률 대등 (${(mean * 100).toFixed(0)}%)`);
+  // 같은 코스트의 보스답게 체력·공격력이 강하닭과 거의 같다
+  const pg = CREATURE_BY_ID.pigeon_god, ck = CREATURE_BY_ID.strong_chicken;
+  check(Math.abs(pg.hp - ck.hp) / ck.hp < 0.05 && Math.abs(pg.atk - ck.atk) / ck.atk < 0.05, '비둘기의 신 — 강하닭과 동급 HP·ATK');
+}
+{
+  // 마지막 전투기사·영웅·킹콩보다는 확실히 강하다
+  let wins = 0;
+  ['last_knight', 'hero', 'king_kong'].forEach((foe, i) => {
+    const s = createBattle({ blue: [P('pigeon_god', -5, 0)], red: [P(foe, 5, 0)], seed: 811 + i * 13 });
+    simulate(s, TUNING.SIM_DT, 400);
+    if (s.winner === 'blue') wins++;
+  });
+  check(wins >= 2, `비둘기의 신이 11~17코스트보다 강함 (${wins}/3)`);
 }
 
 /* ── 샌즈 3페이즈 — 가스터손 펀치 · 불미스러운 공격까지 5기술 ── */
@@ -1197,6 +1273,46 @@ check(Object.keys(ATTACK_STYLE).length === CREATURES.length, `${CREATURES.length
 check(ATTACK_STYLE.drex === 'combo', '디-렉스는 물기+주먹 콤보');
 check(ATTACK_STYLE.stone_golem === 'smash' && ATTACK_STYLE.goblin === 'slash' && ATTACK_STYLE.dragon === 'swoop', '신규 유닛 공격 모션');
 check(ATTACK_STYLE.strong_chicken === 'bite' && ATTACK_STYLE.sans === 'claw', '강하닭·샌즈 공격 모션');
+check(ATTACK_STYLE.pigeon_god === 'bite', '비둘기의 신 — 부리 쪼기 공격 모션');
+
+// 강하닭 눈썹 — 앞에서 보면 화난 눈썹(\ /). 바깥쪽 끝이 위로, 안쪽 끝이 아래로 간다.
+{
+  const rig = buildAnimalModel(CREATURE_BY_ID.strong_chicken, 'blue');
+  check(rig.brows && rig.brows.length === 2, '강하닭 — 눈썹 2개');
+  check(rig.brows.every((b) => b.mesh.rotation.z * b.side > 0), '강하닭 — 화난 눈썹 (\ /, 안쪽이 아래로)');
+}
+
+// 🕊️ 비둘기의 신 — 황금 후광 · 활짝 펀 날개 · 부리 턱 · 공중 부양 호흡
+{
+  const rig = buildAnimalModel(CREATURE_BY_ID.pigeon_god, 'blue');
+  check(!!rig.halo && !!rig.halo.material, '비둘기의 신 — 머리 위 황금 후광');
+  check(rig.wingFlap && rig.wingFlap.length === 2, '비둘기의 신 — 펼친 양날개');
+  check(!!rig.jaw && !!rig.head && !!rig.auraRing, '비둘기의 신 — 부리 턱·머리·발밑 오라');
+  // 날개짓: 날개 피벗이 실제로 움직인다
+  let wingMin = Infinity, wingMax = -Infinity;
+  for (let i = 0; i < 120; i++) {
+    animateRig(rig, { dt: 1 / 60, moving: true, speed: 3 });
+    const z = rig.wingFlap[0].pivot.rotation.z;
+    wingMin = Math.min(wingMin, z); wingMax = Math.max(wingMax, z);
+  }
+  check(wingMax - wingMin > 0.05, '비둘기의 신 — 날개짓 모션');
+  // 공중 부양 호흡: 몸통이 지면 위에서 오르내린다
+  let bodyMin = Infinity, bodyMax = -Infinity;
+  for (let i = 0; i < 180; i++) {
+    animateRig(rig, { dt: 1 / 60 });
+    bodyMin = Math.min(bodyMin, rig.body.position.y);
+    bodyMax = Math.max(bodyMax, rig.body.position.y);
+  }
+  check(bodyMin > rig.bodyY && bodyMax - bodyMin > 0.05, `비둘기의 신 — 공중 부양 호흡 (${bodyMax - bodyMin})`);
+  // 후광 맥동
+  let haloMin = Infinity, haloMax = -Infinity;
+  for (let i = 0; i < 120; i++) {
+    animateRig(rig, { dt: 1 / 60 });
+    const o = rig.halo.material.opacity;
+    haloMin = Math.min(haloMin, o); haloMax = Math.max(haloMax, o);
+  }
+  check(haloMax - haloMin > 0.05, '비둘기의 신 — 후광 맥동');
+}
 
 // 원소 골렘 5종 3D 모델 — 가슴 코어가 따로 있어 박동하고, 원소별 장식이 붙는다
 for (const def of ELEMENT_GOLEMS.map((g) => CREATURE_BY_ID[g.id])) {

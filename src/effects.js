@@ -223,6 +223,28 @@ export class Effects {
     this.boneMat = new THREE.MeshStandardMaterial({
       color: 0xf4f9ff, roughness: 0.5, flatShading: true, emissive: 0x2a5c70, emissiveIntensity: 0.3,
     });
+    /* ── 🕊️ 비둘기의 신 — 성스러운 깃털 투사체 ── */
+    this.makeFeatherMesh = () => {
+      const grp = new THREE.Group();
+      const gold = new THREE.MeshStandardMaterial({
+        color: 0xffe08a, roughness: 0.35, metalness: 0.3, emissive: 0xffb020, emissiveIntensity: 0.8, flatShading: true,
+      });
+      const white = new THREE.MeshStandardMaterial({
+        color: 0xffffff, roughness: 0.6, emissive: 0xffe9a8, emissiveIntensity: 0.55, flatShading: true,
+      });
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.72, 5), gold);
+      shaft.rotation.x = Math.PI / 2;
+      grp.add(shaft);
+      const vaneL = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.56, 4), white);
+      vaneL.position.set(0.09, 0, 0.06);
+      vaneL.rotation.set(Math.PI / 2, 0, 0.35);
+      grp.add(vaneL);
+      const vaneR = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.56, 4), white);
+      vaneR.position.set(-0.09, 0, 0.06);
+      vaneR.rotation.set(Math.PI / 2, 0, -0.35);
+      grp.add(vaneR);
+      return grp;
+    };
 
     /* ── 가스터손 (손바닥에 검은 구멍이 뚫린 거대 해골 손) ── */
     this.gasterHands = [];
@@ -462,8 +484,59 @@ export class Effects {
     this.dust(x, z, 10, 0xffd166);
   }
 
-  // 히드라 — 세 갈래 맹독 브레스
-  venomBreath(x, z, ang = 0, len = 12) {
+  /* ───────── 🕊️ 비둘기의 신 연출 ───────── */
+
+  // 신의 날개짓 — 거대한 두 날개가 전방을 쓸며 황금빛 충격파와 깃털이 퍼진다
+  divineWing(x, z, r = 7.4, ang = 0) {
+    this.ring(x, z, 0.9, r * 1.25, 0xffe9a8, 0.6);
+    this.ring(x, z, 0.5, r * 0.92, 0xffd76a, 0.5);
+    this.ring(x, z, 0.3, r * 0.55, 0xffffff, 0.42);
+    this.flash(x, 1.6, z, 2.4, 0xffe9a8, 0.3);
+    this.burst(x, 1.3, z, 0xffe9a8, 32, 9);
+    this.burst(x, 2.1, z, 0xffffff, 18, 6.5, { grav: -2 });
+    this.dust(x, z, 22, 0xf0e2b8);
+    // 좌우로 펼쳐지는 날개 모양의 빛무리
+    for (const side of [1, -1]) {
+      const a = ang + side * Math.PI * 0.42;
+      const ex = x + Math.sin(a) * r * 0.85;
+      const ez = z + Math.cos(a) * r * 0.85;
+      this.beam(x, 1.9, z, ex, 1.1, ez, 0xffe9a8, 0.18);
+      this.burst(ex, 1.2, ez, 0xfff4d0, 10, 5.2);
+    }
+    this.featherRain(x, z, r * 0.8, 20, 7);
+  }
+
+  // 성스러운 깃털 폭격 — 착탄 지점에 황금 빛이 터지고 깃털이 흩날린다
+  featherBombard(x, z, r = 2.4) {
+    this.flash(x, 1.2, z, 1.6, 0xffd76a, 0.24);
+    this.ring(x, z, 0.5, r * 1.6, 0xffe9a8, 0.42);
+    this.burst(x, 1.0, z, 0xffe9a8, 14, 5.4);
+    this.featherRain(x, z, r * 1.2, 8, 5.2);
+  }
+
+  // 빛의 심판 — 후광에서 뻗어 나가는 황금빛 심판의 광선
+  lightJudgment(x, z, ang = 0, len = 24) {
+    const sx = x + Math.sin(ang) * 1.4, sz = z + Math.cos(ang) * 1.4;
+    const ex = x + Math.sin(ang) * len, ez = z + Math.cos(ang) * len;
+    this.bigBeam(sx, 2.3, sz, ex, 1.1, ez, 0xffd76a, 0.5, 0.85, 0.4);
+    this.bigBeam(sx, 2.3, sz, ex, 1.1, ez, 0xffffff, 0.2, 0.95, 0.32);
+    this.flash(sx, 2.4, sz, 2.0, 0xffe9a8, 0.28);
+    this.flash(ex, 1.2, ez, 2.2, 0xfff4d0, 0.3);
+    this.ring(ex, ez, 1.0, 5.0, 0xffe9a8, 0.46);
+    this.burst(ex, 1.1, ez, 0xfff4d0, 22, 7.2);
+    this.dust(ex, ez, 14, 0xf0e2b8);
+    // 광선을 따라 내려오는 빛의 기둥
+    const steps = 6;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const bx = x + Math.sin(ang) * len * t;
+      const bz = z + Math.cos(ang) * len * t;
+      this.flash(bx, 1.2, bz, 0.9, 0xffe9a8, 0.16);
+      this.burst(bx, 0.9, bz, 0xffd76a, 6, 4.2);
+    }
+  }
+
+  // 히드라 — 세 갈래 맹독 브레스  venomBreath(x, z, ang = 0, len = 12) {
     const steps = 8;
     const ex = x + Math.sin(ang) * len;
     const ez = z + Math.cos(ang) * len;
@@ -794,7 +867,9 @@ export class Effects {
               ? new THREE.Mesh(this.eggGeo, this.eggMat)
               : kind === 'bone'
                 ? this.makeBoneMesh()
-                : kind === 'arrow'
+                : kind === 'feather'
+                  ? this.makeFeatherMesh()
+                  : kind === 'arrow'
                   ? this.makeArrowMesh()
                   : kind === 'grenade'
                     ? new THREE.Mesh(this.grenadeGeo, this.grenadeMat)

@@ -50,6 +50,10 @@ const EV_FIELDS = {
   gasterBlast: ['uid', 'x', 'z', 'ang', 'len', 'tx', 'tz'],
   boneBarrage: ['uid', 'x', 'z', 'ang', 'count'],
   boneSpikes: ['uid', 'x', 'z', 'r'],
+  // 🕊️ 비둘기의 신 연출
+  divineWing: ['uid', 'x', 'z', 'r', 'ang'],
+  featherBombard: ['uid', 'x', 'z', 'tx', 'tz', 'count', 'r'],
+  lightJudgment: ['uid', 'x', 'z', 'ang', 'len', 'tx', 'tz'],
   // 라스트 브레스 · 신규 4종 연출
   gasterHand: ['uid', 'x', 'z', 'side', 'i', 'r'],
   rudeAttack: ['uid', 'x', 'z', 'i', 'count'],

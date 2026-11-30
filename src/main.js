@@ -982,7 +982,7 @@ const SK_COLORS = {
   bloodFrenzy: 0xff5a8a, deepBite: 0xd8e8ff, tidalJaw: 0x6fd8ff,
   abyssVortex: 0x4a8aff, rockCrush: 0xc0a878, dragonBreath: 0xff6a2a,
   sneakStrike: 0xa8ff6a,
-  featherStorm: 0xffe9a8, gasterBlast: 0x9ff4ff,
+  featherStorm: 0xffe9a8, gasterBlast: 0x9ff4ff, divineWing: 0xffe9a8,
   tuskQuake: 0xffd9a0, tripleVenom: 0x9bf06a, kongQuake: 0xffb066, heroPunch: 0xffd166,
   fireNova: 0xff7a2a, tidalCrush: 0x4fd3ff, vineGrasp: 0x8dff7a, chainStorm: 0xffe85a, frostStorm: 0xbdf2ff,
   shieldCharge: 0xc8d8ff, lastGreatsword: 0xffc23a, arrowVolley: 0xd8e8a0, shadowSlash: 0xc8a0ff,
@@ -1105,6 +1105,24 @@ function handleEvent(ev) {
       effects.gasterBlast(ev.x, ev.z, ev.ang || 0, ev.len || 26);
       sfx.gaster();
       stage.shake = Math.max(stage.shake, 0.36);
+      break;
+    }
+    case 'divineWing': {
+      effects.divineWing(ev.x, ev.z, ev.r || 7.4, ev.ang || 0);
+      sfx.feather();
+      sfx.slam();
+      stage.shake = Math.max(stage.shake, 0.55);
+      break;
+    }
+    case 'featherBombard': {
+      effects.featherBombard(ev.tx, ev.tz, ev.r || 2.4);
+      sfx.feather();
+      break;
+    }
+    case 'lightJudgment': {
+      effects.lightJudgment(ev.x, ev.z, ev.ang || 0, ev.len || 24);
+      sfx.gaster();
+      stage.shake = Math.max(stage.shake, 0.3);
       break;
     }
     case 'boneBarrage': {

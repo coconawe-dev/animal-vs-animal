@@ -550,9 +550,9 @@ function updateProjectiles(state, dt) {
     p.x += p.vx * dt;
     p.z += p.vz * dt;
 
-    // 명중 판정 (황금 알은 머리 위로 날아가 착탄 지점에서 터진다)
+    // 명중 판정 (황금 알 · 성스러운 깃털은 머리 위로 날아가 착탄 지점에서 터진다)
     let hitUnit = null;
-    if (p.kind !== 'egg') {
+    if (p.kind !== 'egg' && p.kind !== 'feather') {
       for (const e of state.units) {
         if (e.dead || e.team === p.team) continue;
         if (dist2(p.x, p.z, e.x, e.z) < (p.kind === 'rocket' ? 0.95 : 0.7)) { hitUnit = e; break; }
@@ -565,7 +565,7 @@ function updateProjectiles(state, dt) {
       if (dist2(p.x, p.z, ob.x, ob.z) < ob.r * 0.85) { obstacleHit = true; break; }
     }
 
-    if (p.kind === 'rocket' || p.kind === 'egg' || p.kind === 'grenade') {
+    if (p.kind === 'rocket' || p.kind === 'egg' || p.kind === 'grenade' || p.kind === 'feather') {
       const boom = p.ttl <= 0 || outOfArena || obstacleHit || ((p.kind === 'rocket' || p.kind === 'grenade') && (hitUnit || hitTarget));
       if (boom) {
         explode(state, p, p.x, p.z);
@@ -902,6 +902,67 @@ function castSansKit(state, u, target, s, k) {
   void s;
 }
 
+/* ─────────── 비둘기의 신 — 신의 날개짓 · 성스러운 깃털 폭격 · 빛의 심판 ─────────── */
+
+function castPigeonGodKit(state, u, target, s, k) {
+  const rng = state.rng;
+  const atk = u.atk;
+  const tx = target ? target.x : u.x + Math.sin(u.facing) * 7;
+  const tz = target ? target.z : u.z + Math.cos(u.facing) * 7;
+  const ang = Math.atan2(tx - u.x, tz - u.z);
+
+  if (k.id === 'wingBuffet') {
+    // 두 날개를 크게 펼쳐 전방을 쓸어버린다 — 광역 피해 + 기절 + 강한 넉백
+    u.facing = ang;
+    emit(state, { type: 'divineWing', uid: u.uid, x: u.x, z: u.z, r: k.radius, ang });
+    for (const e of state.units) {
+      if (e.dead || e.team === u.team) continue;
+      if (dist2(u.x, u.z, e.x, e.z) > k.radius + 0.5) continue;
+      const dmg = applyDamage(state, u, e, atk * k.power, {});
+      if (dmg > 0) {
+        stunUnit(state, e, k.stun);
+        knock(state, e, e.x - u.x, e.z - u.z, k.knock, { launch: true });
+      }
+    }
+    emit(state, { type: 'quake', x: u.x, z: u.z, r: k.radius, big: true });
+  } else if (k.id === 'featherBombard') {
+    // 황금빛 성스러운 깃털 다발을 부채꼴로 날려 착탄 지점마다 폭발시킨다
+    const count = k.count || 6;
+    for (let i = 0; i < count; i++) {
+      const a = ang + (i - (count - 1) / 2) * 0.12 + (rng() - 0.5) * 0.05;
+      const flight = Math.max(2, Math.hypot(tx - u.x, tz - u.z) + (rng() - 0.5) * 4);
+      const speed = 27;
+      state.projectiles.push({
+        pid: state.nextPid++, kind: 'feather', fromUid: u.uid, targetUid: null, team: u.team,
+        x: u.x, y: 3.4, z: u.z,
+        vx: Math.sin(a) * speed, vz: Math.cos(a) * speed, speed,
+        dmg: atk * k.power, ttl: Math.min(2.4, flight / speed + 0.05),
+        aoe: k.radius || 2.4, knock: k.knock || 8, color: 0xffd76a,
+        x0: u.x, z0: u.z,
+      });
+    }
+    state.stats.shots++;
+    emit(state, { type: 'featherBombard', uid: u.uid, x: u.x, z: u.z, tx, tz, count, r: k.radius });
+  } else if (k.id === 'lightJudgment') {
+    // 머리 위 후광에서 황금빛 심판의 광선이 뻗어 나간다 (관통 · 피해 + 짧은 기절)
+    const len = k.len || 24;
+    const ex = u.x + Math.sin(ang) * len, ez = u.z + Math.cos(ang) * len;
+    emit(state, { type: 'lightJudgment', uid: u.uid, x: u.x, z: u.z, ang, len, tx, tz });
+    state.stats.shots++;
+    for (const e of state.units) {
+      if (e.dead || e.team === u.team) continue;
+      if (pointSegDist(e.x, e.z, u.x, u.z, ex, ez) <= (k.radius || 1.9)) {
+        const dmg = applyDamage(state, u, e, atk * k.power, { pierce: true, element: 'gold' });
+        if (dmg > 0) {
+          if (k.stun) stunUnit(state, e, k.stun);
+          knock(state, e, e.x - u.x, e.z - u.z, 6);
+        }
+      }
+    }
+  }
+  void s;
+}
+
 function skillReady(state, u) {
   return u.skillTimer <= 0 && !u.dash;
 }
@@ -945,6 +1006,12 @@ function tryCastSkill(state, u, target, d, opts = {}) {
       if (kitSkill && kitSkill.id === 'boneSpikes') {
         if (countEnemiesIn(state, u, castRange) < 1) return false;
       }
+      if (d > castRange + 0.8) return false;
+      break;
+    }
+    case 'divineWing': {
+      if (!target) return false;
+      if (kitSkill && kitSkill.id === 'wingBuffet' && countEnemiesIn(state, u, kitSkill.radius || 7.4) < 1) return false;
       if (d > castRange + 0.8) return false;
       break;
     }
@@ -1076,6 +1143,9 @@ function tryCastSkill(state, u, target, d, opts = {}) {
   switch (s.kind) {
     case 'featherStorm':
       castChickenKit(state, u, target, s, kitSkill);
+      break;
+    case 'divineWing':
+      castPigeonGodKit(state, u, target, s, kitSkill);
       break;
     case 'gasterBlast':
       castSansKit(state, u, target, s, kitSkill);

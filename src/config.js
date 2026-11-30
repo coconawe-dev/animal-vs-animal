@@ -610,6 +610,26 @@ const MONSTER_LIST = [
     passive: '최종 보스의 체력 · 넉백 저항 90%',
     armor: 0.22, kbResist: 0.9,
   },
+  /* ── 비둘기의 신 — 코스트 20 신성 보스 ──
+     신의 날개짓 · 성스러운 깃털 폭격 · 빛의 심판을 쿨타임마다 번갈아 내린다. */
+  {
+    id: 'pigeon_god', name: '비둘기의 신', short: '비둘기신', emoji: '🕊️', cat: 'monster', tier: 4, cost: 20, role: '신성 보스',
+    hp: 2045, atk: 86, spd: 3.0, range: 4.6, atkInterval: 1.35,
+    colors: { main: 0xfbf8f0, dark: 0xd9d2e8, accent: 0xffcf4a, belly: 0xffffff },
+    scale: 1.55, size: 1.72,
+    desc: '하늘의 신으로 군림하는 거대한 흰 비둘기. 황금 왕관과 머리 위 후광을 두르고, 크게 펼친 날개와 성스러운 깃털로 전장을 심판한다.',
+    skill: {
+      kind: 'divineWing', name: '신의 날개짓', icon: '🕊️', cd: 5.2, range: 15, radius: 7.4, power: 1.5,
+      desc: '신의 날개짓 · 성스러운 깃털 폭격 · 빛의 심판을 번갈아 내린다',
+      kit: [
+        { id: 'wingBuffet', name: '신의 날개짓', icon: '🕊️', radius: 7.4, range: 8.4, power: 1.15, stun: 0.9, knock: 24 },
+        { id: 'featherBombard', name: '성스러운 깃털 폭격', icon: '🪶', radius: 2.4, range: 15, power: 0.5, count: 5, knock: 8 },
+        { id: 'lightJudgment', name: '빛의 심판', icon: '✨', radius: 1.9, range: 14, power: 1.55, stun: 0.5, len: 24 },
+      ],
+    },
+    passive: '신성한 체력 · 넉백 저항 90% · 황금 후광',
+    armor: 0.22, kbResist: 0.9,
+  },
   /* ── 언더테일의 그 샌즈 ──
      가스터 블래스터 · 뼈 발사 · 뼈 가시를 번갈아 쓰고, 근접 위협에는 잔상을 남기며 순간이동한다. */
   {
@@ -1192,6 +1212,13 @@ const PRESET_DATA = [
     desc: '코스트 20 최종 보스 강하닭 vs 코스트 15 가스터 샌즈 — 깃털·부리·황금 알 대 가스터 블래스터·뼈',
     blue: [P('strong_chicken', -6.4, 0)],
     red: [P('sans', 6.4, 0)],
+    arena: 'tundra',
+  },
+  {
+    id: 'chicken-vs-pigeon', name: '강하닭 vs 비둘기의 신', emoji: '🐔⚔️🕊️',
+    desc: '코스트 20 최종 보스 강하닭 vs 코스트 20 신성 보스 비둘기의 신 — 깃털 폭풍 대 신의 날개짓',
+    blue: [P('strong_chicken', -6.4, 0)],
+    red: [P('pigeon_god', 6.4, 0)],
     arena: 'tundra',
   },
   {
