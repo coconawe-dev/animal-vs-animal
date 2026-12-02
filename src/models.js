@@ -3654,8 +3654,8 @@ function buildAdmin(g, m, rig) {
 
   // 투구 — 금빛 눈 가리개(바이저) + 눈
   add(head, G.sphere, skin, [0, 0.02, 0.02], [0.2, 0.21, 0.19]);
-  add(head, G.box, gold, [0, 0.05, 0.185], [0.34, 0.1, 0.06], null, false);
-  add(head, G.box, holoSolid, [0, 0.05, 0.22], [0.26, 0.03, 0.02], null, false);
+  add(head, G.box, gold, [0, 0.05, 0.235], [0.34, 0.1, 0.06], null, false);
+  add(head, G.box, holoSolid, [0, 0.05, 0.27], [0.26, 0.03, 0.02], null, false);
   add(head, G.cylLow, gold, [0, 0.24, 0], [0.28, 0.1, 0.28]);
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2;
@@ -3930,26 +3930,29 @@ function buildSniper(g, m, rig) {
 
   const arms = warriorArms(body, rig, { sleeve: ghillie, padMat: ghillie2, handMat: strap, len: 0.48 });
 
-  // 양손으로 든 긴 저격소총 — 개머리판 · 총몸 · 스코프 · 총열 · 소염기
-  const rifleArm = arms.find((a) => a.side > 0);
-  rifleArm.sword = true;
+  // 양손으로 든 긴 저격소총 — 몸통에 고정해 늘 앞을 향하게 (개머리판 · 총몸 · 스코프 · 총열 · 소염기)
   const rifle = new THREE.Group();
-  rifle.position.set(0, -0.46, 0.22);
-  rifle.rotation.set(1.25, 0, 0);
-  rifleArm.pivot.add(rifle);
-  add(rifle, G.box, strap, [0, 0, -0.28], [0.1, 0.16, 0.42]);
-  add(rifle, G.box, steel, [0, 0, 0.12], [0.09, 0.12, 0.5]);
-  add(rifle, G.cyl, steel, [0, 0.01, 0.62], [0.032, 0.8, 0.032], [Math.PI / 2, 0, 0]);
-  add(rifle, G.cylLow, steel, [0, 0.01, 1.02], [0.05, 0.14, 0.05], [Math.PI / 2, 0, 0], false);
+  rifle.position.set(0.1, 0.32, 0.26);
+  rifle.rotation.set(-0.12, 0, 0);
+  rifle.userData.baseZ = rifle.position.z;
+  body.add(rifle);
+  rig.weaponNode = rifle;
+  add(rifle, G.box, strap, [0, 0, -0.3], [0.1, 0.16, 0.44]);
+  add(rifle, G.box, steel, [0, 0, 0.12], [0.09, 0.12, 0.52]);
+  add(rifle, G.cyl, steel, [0, 0.01, 0.64], [0.032, 0.82, 0.032], [Math.PI / 2, 0, 0]);
+  add(rifle, G.cylLow, steel, [0, 0.01, 1.06], [0.05, 0.14, 0.05], [Math.PI / 2, 0, 0], false);
   // 스코프
   add(rifle, G.cyl, steel, [0, 0.11, 0.1], [0.045, 0.34, 0.045], [Math.PI / 2, 0, 0], false);
   add(rifle, G.cyl, lens, [0, 0.11, 0.28], [0.04, 0.02, 0.04], [Math.PI / 2, 0, 0], false);
   add(rifle, G.box, strap, [0, -0.08, 0.0], [0.05, 0.14, 0.2], null, false);
   // 양각대
-  for (const s of [-1, 1]) add(rifle, G.cyl, steel, [s * 0.06, -0.1, 0.66], [0.012, 0.24, 0.012], [0, 0, s * 0.35], false);
-  // 왼손 받침
+  for (const s of [-1, 1]) add(rifle, G.cyl, steel, [s * 0.06, -0.11, 0.68], [0.012, 0.26, 0.012], [0, 0, s * 0.35], false);
+  // 양손을 소총에 얹는다
+  const rifleArm = arms.find((a) => a.side > 0);
+  rifleArm.sword = true;
+  add(rifleArm.pivot, G.box, ghillie2, [0.02, -0.5, 0.24], [0.09, 0.1, 0.18], [0.4, 0, 0], false);
   const off = arms.find((a) => a.side < 0);
-  add(off.pivot, G.box, ghillie2, [0, -0.55, 0.2], [0.08, 0.1, 0.16], [0.4, 0, 0], false);
+  add(off.pivot, G.box, ghillie2, [0.06, -0.55, 0.26], [0.09, 0.1, 0.18], [0.4, 0, 0], false);
 
   rig.height = 1.95;
   rig.upright = true;
