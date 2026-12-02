@@ -3644,6 +3644,7 @@ function buildMutantMantis(g, m, rig) {
 
   // ── 기도하는 낫 앞다리(포획각) 2개 — 어깨 → 굵은 대퇴절 → 앞·아래로 접힌 경절 → 발톱
   rig.arms = [];
+  rig.foreKnees = [];
   for (const side of [-1, 1]) {
     const arm = new THREE.Group();
     arm.position.set(side * 0.1, 0.44, 0.26);   // 앞가슴 옆면에 붙은 어깨
@@ -3677,6 +3678,7 @@ function buildMutantMantis(g, m, rig) {
     add(knee, G.coneLow, bladeMat, [0, 0.53, 0.05], [0.03, 0.19, 0.028], [1.0, 0, 0]);
     add(knee, G.coneLow, bladeMat, [0, 0.55, -0.03], [0.024, 0.14, 0.024], [0.7, 0, 0], false);
     rig.arms.push({ pivot: arm, side });
+    rig.foreKnees.push({ node: knee, base: 1.6 });
   }
   rig.bothArms = true;
 
@@ -4497,11 +4499,12 @@ export function animateRig(rig, s) {
       // 뼈칼(낫)을 높이 든 뒤 사선으로 내리친다
       const swordArm = (rig.arms || []).find((a) => a.sword) || rig.arms?.[1] || rig.arms?.[0];
       if (rig.bothArms) {
-        // 두 낫 앞다리를 함께 들어 내리치는 사마귀
+        // 두 낫 앞다리를 함께 들어 앞으로 뻗어 내리치는 사마귀
         for (const ar of rig.arms || []) {
-          ar.pivot.rotation.x = -1.15 * wind + 1.35 * hit;
+          ar.pivot.rotation.x = -1.0 * wind + 0.8 * hit;
           ar.pivot.rotation.z = ar.side * (0.35 * wind - 0.5 * hit);
         }
+        for (const k of rig.foreKnees || []) k.node.rotation.x = k.base + 0.35 * wind - 1.15 * hit;
       } else if (swordArm) {
         swordArm.pivot.rotation.x = -2.0 * wind + (rig.slashDrop == null ? 1.0 : rig.slashDrop) * hit;
         swordArm.pivot.rotation.z = swordArm.side * (0.5 * wind - (rig.slashSwing == null ? 0.8 : rig.slashSwing) * hit);
@@ -4544,6 +4547,7 @@ export function animateRig(rig, s) {
   }
   // 검 손목도 공격 모션이 끝나면 원래 각도로 돌아온다
   if (rig.swordPivot && rig.attackHold <= 0) rig.swordPivot.rotation.x = rig.swordPivotBase || 0;
+  if (rig.foreKnees && rig.attackHold <= 0) for (const k of rig.foreKnees) k.node.rotation.x = k.base;
 
   // 피격/스킬 발광 (큰 유닛은 발광을 줄여 본래 색이 살아 있게)
   const glow = (rig.hurt * 0.9 + sk * 0.35) * (rig.glowScale == null ? 1 : rig.glowScale);
