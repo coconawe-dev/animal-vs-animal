@@ -14,7 +14,8 @@
 <script type="module">
 import * as THREE from '../vendor/three.module.js';
 import { CREATURES } from '../src/config.js';
-import { buildAnimalModel, animateRig } from '../src/models.js';
+// 모델 모듈은 10분 캐시된다 — 배포 직후에도 최신 모델을 보도록 버전을 붙여 새로 받는다
+const { buildAnimalModel, animateRig } = await import(`../src/models.js?v=${Date.now()}`);
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
