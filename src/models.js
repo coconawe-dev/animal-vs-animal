@@ -3605,9 +3605,10 @@ function buildMutantMantis(g, m, rig) {
   for (const side of [-1, 1]) {
     for (let k = 0; k < 2; k++) {
       const w = new THREE.Group();
-      w.position.set(side * (0.06 + k * 0.05), 0.22 - k * 0.03, -0.14);
+      w.position.set(side * (0.055 + k * 0.055), 0.235 - k * 0.02, -0.12);
+      w.rotation.x = 0.1 + k * 0.03;
       body.add(w);
-      add(w, G.sphereLow, wingMat, [0, 0, -0.42 - k * 0.08], [0.085, 0.022, 0.46 - k * 0.07], [0.03, side * 0.05, side * (0.04 + k * 0.04)], false);
+      add(w, G.sphereLow, wingMat, [0, 0, -0.48 - k * 0.06], [0.1 - k * 0.015, 0.024, 0.5 - k * 0.06], [0, side * 0.04, side * (0.05 + k * 0.04)], false);
       rig.wingFlap.push({ pivot: w, side });
     }
   }
@@ -3641,13 +3642,14 @@ function buildMutantMantis(g, m, rig) {
   rig.arms = [];
   for (const side of [-1, 1]) {
     const arm = new THREE.Group();
-    arm.position.set(side * 0.095, 0.46, 0.24);   // 앞가슴 옆면에 붙은 어깨
+    arm.position.set(side * 0.1, 0.44, 0.26);   // 앞가슴 옆면에 붙은 어깨
     body.add(arm);
     add(arm, G.sphereLow, chitinDark, [-side * 0.02, -0.01, 0], [0.085, 0.085, 0.085], null, false);
 
     // 대퇴절 — 앞·위로 뻗은 굵은 마디, 안쪽에 보랏빛 가시
     const femur = new THREE.Group();
     femur.rotation.x = 0.7;
+    femur.rotation.z = -side * 0.2;   // 머리 옆으로 살짝 벌어진 대퇴절
     arm.add(femur);
     add(femur, G.cyl, chitin, [0, 0.25, 0], [0.055, 0.5, 0.05]);
     for (let i = 0; i < 3; i++) {
@@ -3658,6 +3660,7 @@ function buildMutantMantis(g, m, rig) {
     const knee = new THREE.Group();
     knee.position.set(0, 0.5, 0);
     knee.rotation.x = 1.6;
+    knee.rotation.z = -side * 0.14;
     femur.add(knee);
     add(knee, G.sphereLow, chitinDark, [0, 0, 0], [0.052, 0.052, 0.052], null, false);
     add(knee, G.cyl, chitin, [0, 0.24, 0], [0.04, 0.48, 0.036]);
@@ -3677,19 +3680,19 @@ function buildMutantMantis(g, m, rig) {
   rig.legs = [];
   for (const side of [-1, 1]) {
     [
-      { z: 0.06, yaw: 0.34, fem: 0.58, shin: 0.9 },
-      { z: -0.2, yaw: -0.42, fem: 0.58, shin: 0.9 },
+      { z: 0.06, yaw: 0.34, fem: 0.52, shin: 1.68 },
+      { z: -0.2, yaw: -0.42, fem: 0.52, shin: 1.68 },
     ].forEach((L, i) => {
       const hip = new THREE.Group();
-      hip.position.set(side * 0.12, 0.06, L.z);
+      hip.position.set(side * 0.1, 0.1, L.z);
       hip.rotation.order = 'YXZ';
-      hip.rotation.z = side * 0.7;
+      hip.rotation.z = side * 2.3;   // 넓적다리는 밖·위로 → 무릎이 등 위로 솟는다
       hip.rotation.y = side * L.yaw;
       body.add(hip);
       add(hip, G.cyl, chitinDark, [0, -L.fem / 2, 0], [0.042, L.fem, 0.04]);
       const knee = new THREE.Group();
       knee.position.set(0, -L.fem, 0);
-      knee.rotation.z = -side * 0.62;
+      knee.rotation.z = -side * 2.24;   // 정강이는 다시 수직으로 떨어진다
       hip.add(knee);
       add(knee, G.sphereLow, chitin, [0, 0, 0], [0.045, 0.045, 0.045], null, false);
       add(knee, G.cyl, chitinDark, [0, -L.shin / 2, 0], [0.03, L.shin, 0.028]);
