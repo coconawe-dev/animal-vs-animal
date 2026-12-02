@@ -9,6 +9,9 @@ const G = {
   box: new THREE.BoxGeometry(1, 1, 1),
   cyl: new THREE.CylinderGeometry(1, 1, 1, 12),
   cylLow: new THREE.CylinderGeometry(1, 1, 1, 8),
+  // 검신 — 4각 단면(마름모) 검날. 위로 좁아지고 끝은 뽀족한 삼각 날
+  blade4: new THREE.CylinderGeometry(0.72, 1, 1, 4, 1),
+  tip4: new THREE.ConeGeometry(1, 1, 4),
   leg: new THREE.CylinderGeometry(0.72, 1, 1, 10),
   cone: new THREE.ConeGeometry(1, 1, 10),
   coneLow: new THREE.ConeGeometry(1, 1, 7),
@@ -2752,6 +2755,39 @@ function warriorArms(body, rig, o = {}) {
   return rig.arms;
 }
 
+// 검 — 자루(그립) 한가운데가 원점, 검신은 +y. 폼멜 · 십자 코등이 · 뾰족한 양날 검신
+function makeSword(parent, o = {}) {
+  const {
+    metal, gold, gripMat, bladeLen = 1.3, width = 0.13, thick = 0.045,
+    gripLen = 0.34, gripR = 0.042, guardW = 0.4, tipLen = 0.26,
+  } = o;
+  const g = new THREE.Group();
+  parent.add(g);
+
+  // 자루 — 주먹이 원점을 감싸 쥔다
+  add(g, G.cyl, gripMat, [0, 0, 0], [gripR, gripLen, gripR]);
+  for (const y of [-0.12, 0, 0.12].map((v) => (v * gripLen) / 0.34)) {
+    add(g, G.cyl, gold, [0, y, 0], [gripR * 1.16, 0.03, gripR * 1.16], null, false);
+  }
+  // 폼멜 — 자루 끝의 황금 추
+  add(g, G.sphereLow, gold, [0, -gripLen / 2 - 0.05, 0], [gripR * 1.45, gripR * 1.35, gripR * 1.45], null, false);
+  add(g, G.cyl, gold, [0, -gripLen / 2 - 0.01, 0], [gripR * 1.2, 0.04, gripR * 1.2], null, false);
+  // 십자 코등이 — 좌우로 뻗은 가드, 끝은 살짝 위로 첫다
+  const gy = gripLen / 2 + 0.03;
+  add(g, G.box, gold, [0, gy, 0], [guardW, 0.08, thick * 2.2]);
+  for (const s of [-1, 1]) {
+    add(g, G.coneLow, gold, [s * guardW * 0.48, gy + 0.04, 0], [0.045, 0.15, 0.045], [0, 0, s * -0.85], false);
+  }
+  // 검신 — 아래가 넓고 위로 좁아지다 뾰족한 날 끝으로 모아진다
+  const baseY = gy + 0.06;
+  const bodyLen = bladeLen - tipLen;
+  add(g, G.blade4, metal, [0, baseY + bodyLen / 2, 0], [width / 2, bodyLen, thick / 2]);
+  add(g, G.tip4, metal, [0, baseY + bodyLen + tipLen / 2 - 0.004, 0], [width * 0.36, tipLen, thick * 0.36]);
+  // 날 밑 황금 테 — 손아귀에서 검신으로 넘어가는 장식
+  add(g, G.box, gold, [0, baseY + 0.03, 0], [width * 0.72, 0.05, thick * 1.15], null, false);
+  return g;
+}
+
 /* 🛡️ 기사 — 은빛 판금 갑옷 · 장검 · 방패 · 깃 장식 투구 */
 function buildKnight(g, m, rig) {
   const steel = mat(0xd2dae6, { metalness: 0.6, roughness: 0.3 });
@@ -2788,16 +2824,21 @@ function buildKnight(g, m, rig) {
 
   const arms = warriorArms(body, rig, { sleeve: steelDark, padMat: steel, handMat: steel });
 
-  // 오른손 장검 — 검날 · 날밑 · 손잡이
+  // 오른손 장검 — 자루·폼멜·십자 코등이·뾰족한 양날 검신이 주먹에 정확히 쥐어져 위·앞으로 선다
   const swordArm = arms.find((a) => a.side > 0);
   swordArm.sword = true;
-  const sword = new THREE.Group();
-  sword.position.set(0, -0.5, 0.06);
-  sword.rotation.x = -1.2;
-  swordArm.pivot.add(sword);
-  add(sword, G.box, steel, [0, 0.5, 0], [0.075, 1.0, 0.03]);
-  add(sword, G.box, gold, [0, 0.02, 0], [0.26, 0.06, 0.1]);
-  add(sword, G.cyl, m.dark, [0, -0.14, 0], [0.045, 0.26, 0.045]);
+  const sword = makeSword(swordArm.pivot, {
+    metal: steel, gold, gripMat: m.dark,
+    bladeLen: 1.32, width: 0.135, thick: 0.045,
+    gripLen: 0.34, gripR: 0.042, guardW: 0.4, tipLen: 0.26,
+  });
+  sword.position.set(0, -0.52, 0.02);   // 주먹 한가운데
+  sword.rotation.set(0.24, 0, -0.16);  // 검끝은 위·앞, 몸 바깥으로 살짝
+  rig.swordPivot = sword;
+  rig.swordPivotBase = 0.24;
+  rig.wristLift = 0.81;
+  rig.slashSwing = 0.22;   // 사선 베기에서 검이 몸 앞을 가로지르지 않게 팔을 바깥에 둔다
+  rig.slashDrop = 0.9;
 
   // 왼팔 방패 — 크고 둥근 판 + 중앙 보스 + 황금 테
   const shieldArm = arms.find((a) => a.side < 0);
@@ -2858,18 +2899,19 @@ function buildLastKnight(g, m, rig) {
 
   const arms = warriorArms(body, rig, { sleeve: ironDark, padMat: iron, handMat: iron, len: 0.6, x: 0.42 });
 
-  // 오른손 거대한 대검 — 두 손으로 쥘 만큼 길고 넓은 날
+  // 오른손 거대한 대검 — 자루·폼멜·십자 코등이·뾰족한 양날 검신이 주먹에 쥐어져 선다
   const swordArm = arms.find((a) => a.side > 0);
   swordArm.sword = true;
-  const great = new THREE.Group();
-  great.position.set(0, -0.56, 0.08);
-  great.rotation.x = -1.05;
-  swordArm.pivot.add(great);
-  add(great, G.box, bladeMat, [0, 1.0, 0], [0.2, 2.0, 0.06]);
-  add(great, G.box, gold, [0, 2.0, 0], [0.1, 0.24, 0.05], null, false);
-  add(great, G.box, gold, [0, 0.02, 0], [0.6, 0.12, 0.16]);
-  add(great, G.cyl, ironDark, [0, -0.26, 0], [0.07, 0.5, 0.07]);
-  add(great, G.sphereLow, gold, [0, -0.52, 0], [0.11, 0.11, 0.11], null, false);
+  const great = makeSword(swordArm.pivot, {
+    metal: bladeMat, gold, gripMat: ironDark,
+    bladeLen: 2.0, width: 0.21, thick: 0.06,
+    gripLen: 0.5, gripR: 0.055, guardW: 0.66, tipLen: 0.38,
+  });
+  great.position.set(0, -0.62, 0.03);   // 주먹 한가운데
+  great.rotation.set(0.3, 0, -0.13);   // 검끝은 위·앞, 몸 바깥으로 살짝
+  rig.swordPivot = great;
+  rig.swordPivotBase = 0.3;
+  rig.wristLift = 0.7;
 
   // 왼손 — 황금 문양 방패판
   const shieldArm = arms.find((a) => a.side < 0);
@@ -3532,87 +3574,130 @@ function buildMonsterCrab(g, m, rig) {
   rig.height = 2.0;
 }
 
-/* 🦗 돌연변이 사마귀 — 형광초록+보라 외골격 · 거대 낫 앞다리 · 큰 겹눈 · 반투명 날개 · 긴 배 */
+/* 🦗 돌연변이 사마귀 — 실제 사마귀 비율: 가는 앞가슴 · 기도하는 낫 앞다리 · 역삼각 머리·겹눈 · 접힌 날개 · 꺾인 보행 다리 4개 */
 function buildMutantMantis(g, m, rig) {
-  const chitin = mat(0x64ff5a, { roughness: 0.4, metalness: 0.15, emissive: 0x0a3a0a, emissiveIntensity: 0.4 });
-  const chitinDark = mat(0x2b1a4a, { roughness: 0.52, emissive: 0x160a2a, emissiveIntensity: 0.35 });
-  const neon = mat(0xc06bff, { roughness: 0.3, emissive: 0x5a1a8a, emissiveIntensity: 0.6 });
-  const blade = mat(0xd8ffcf, { roughness: 0.24, metalness: 0.5 });
-  const wingMat = mat(0xbff5ff, { transparent: true, opacity: 0.42, roughness: 0.2, side: THREE.DoubleSide });
-  rig.matList.push(chitin, chitinDark, neon, blade);
+  const chitin = mat(0x64ff5a, { roughness: 0.38, metalness: 0.16, emissive: 0x0a3a0a, emissiveIntensity: 0.35 });
+  const chitinDark = mat(0x2b1a4a, { roughness: 0.5, emissive: 0x160a2a, emissiveIntensity: 0.32 });
+  const neon = mat(0xc06bff, { roughness: 0.26, emissive: 0x5a1a8a, emissiveIntensity: 0.62 });
+  const bladeMat = mat(0xdfffd6, { roughness: 0.24, metalness: 0.45 });
+  const eyeMat = mat(0x1a0a2e, { roughness: 0.16, metalness: 0.45, emissive: 0x3c0a66, emissiveIntensity: 0.55 });
+  const wingMat = mat(0xbff5ff, { transparent: true, opacity: 0.34, roughness: 0.18, side: THREE.DoubleSide });
+  rig.matList.push(chitin, chitinDark, neon, bladeMat, eyeMat, wingMat);
 
   const body = new THREE.Group();
-  body.position.y = 1.25;
-  g.add(body); rig.body = body; rig.bodyY = 1.25;
+  body.position.y = 1.16;
+  g.add(body); rig.body = body; rig.bodyY = 1.16;
 
-  // 긴 배 — 뒤로 마디마디 이어지는 꼬리
+  // ── 배 — 뒤로 길게 뻗어 살짝 내려앉는 마디 배
   const tail = new THREE.Group();
-  tail.position.set(0, -0.08, -0.28);
+  tail.position.set(0, 0.04, -0.18);
   body.add(tail); rig.tail = tail;
-  add(tail, G.sphereLow, chitin, [0, -0.06, -0.5], [0.34, 0.3, 0.9]);
-  add(tail, G.sphereLow, chitinDark, [0, -0.08, -1.08], [0.27, 0.23, 0.62]);
+  add(tail, G.sphereLow, chitin, [0, 0.02, -0.32], [0.235, 0.215, 0.4]);
+  add(tail, G.sphereLow, chitin, [0, -0.03, -0.72], [0.2, 0.185, 0.36]);
+  add(tail, G.sphereLow, chitinDark, [0, -0.08, -1.06], [0.15, 0.14, 0.3]);
+  add(tail, G.coneLow, chitinDark, [0, -0.1, -1.3], [0.075, 0.24, 0.07], [-Math.PI / 2, 0, 0]);
   for (let i = 0; i < 3; i++) {
-    add(tail, G.coneLow, neon, [0, 0.2 - i * 0.03, -0.34 - i * 0.34], [0.07, 0.28, 0.07], [0.5, 0, 0], false);
+    add(tail, G.cylLow, neon, [0, 0.0 - i * 0.03, -0.2 - i * 0.32], [0.24 - i * 0.025, 0.045, 0.22 - i * 0.024], [Math.PI / 2, 0, 0], false);
   }
 
-  // 가슴
-  add(body, G.sphere, chitin, [0, 0.06, 0.1], [0.33, 0.46, 0.38]);
-  add(body, G.box, chitinDark, [0, 0.0, 0.18], [0.3, 0.42, 0.1], null, false);
-
-  // 머리 — 삼각형 얼굴 · 큰 겹눈 두 개 · 더듬이
-  const head = new THREE.Group();
-  head.position.set(0, 0.5, 0.14);
-  body.add(head); rig.head = head;
-  add(head, G.sphereLow, chitinDark, [0, 0.14, 0.02], [0.3, 0.26, 0.26]);
-  add(head, G.coneLow, chitin, [0, 0.0, 0.2], [0.17, 0.32, 0.17], [Math.PI / 2.3, 0, 0]);
-  for (const side of [-1, 1]) {
-    add(head, G.sphereLow, neon, [side * 0.2, 0.16, 0.1], [0.13, 0.13, 0.11], null, false);
-    add(head, G.sphereLow, m.dark, [side * 0.24, 0.17, 0.16], [0.06, 0.06, 0.04], null, false);
-    add(head, G.cyl, chitin, [side * 0.1, 0.42, -0.06], [0.02, 0.58, 0.02], [0.36, 0, side * 0.2], false);
-  }
-
-  // 다리 4개 (뒤쪽 두 쌍)
-  rig.legs = [];
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 2; i++) {
-      const hip = new THREE.Group();
-      hip.position.set(side * 0.22, -0.28, -0.04 - i * 0.26);
-      body.add(hip);
-      add(hip, G.cyl, chitinDark, [side * 0.16, -0.36, 0], [0.055, 0.74, 0.055], [0, 0, side * 0.3]);
-      add(hip, G.coneLow, chitinDark, [side * 0.3, -0.76, 0.02], [0.045, 0.18, 0.045], [0, 0, side * 0.4], false);
-      rig.legs.push({ pivot: hip, phase: i * Math.PI + (side > 0 ? 0 : Math.PI), front: i === 0, left: side > 0 });
-    }
-  }
-
-  // 거대한 낫 앞다리 2개 — 어깨에서 위로 치켜든 삼각 날 (사마귀 실루엣의 핵심)
-  rig.arms = [];
-  for (const side of [-1, 1]) {
-    const arm = new THREE.Group();
-    arm.position.set(side * 0.2, 0.24, 0.14);
-    body.add(arm);
-    add(arm, G.cyl, chitin, [side * 0.04, 0.13, 0.02], [0.07, 0.34, 0.07], [0, 0, side * 0.1]);
-    const fore = new THREE.Group();
-    fore.position.set(side * 0.06, 0.3, 0.06);
-    fore.rotation.set(0.55, 0, side * 0.1);
-    arm.add(fore);
-    add(fore, G.box, chitin, [0, 0.42, 0], [0.1, 0.86, 0.07]);
-    add(fore, G.coneLow, blade, [0, 0.95, 0.02], [0.1, 0.5, 0.05]);
-    for (let i = 0; i < 3; i++) {
-      add(fore, G.coneLow, blade, [side * 0.04, 0.28 + i * 0.24, 0.06], [0.055, 0.2, 0.03], [0.9, 0, 0], false);
-    }
-    rig.arms.push({ pivot: arm, side });
-  }
-
-  // 반투명 날개 2쌍
-  rig.wings = [];
+  // 접힌 반투명 날개 2쌍 — 배 위로 겹쳐 눕는다
+  rig.wingFlap = [];
   for (const side of [-1, 1]) {
     for (let k = 0; k < 2; k++) {
       const w = new THREE.Group();
-      w.position.set(side * 0.16, 0.24 + k * 0.03, -0.16);
+      w.position.set(side * (0.06 + k * 0.05), 0.22 - k * 0.03, -0.14);
       body.add(w);
-      add(w, G.sphereLow, wingMat, [side * 0.5, 0, -0.3 - k * 0.1], [0.68, 0.03, 0.3], [0, side * 0.24, side * 0.1], false);
-      rig.wings.push({ pivot: w, side });
+      add(w, G.sphereLow, wingMat, [0, 0, -0.42 - k * 0.08], [0.085, 0.022, 0.46 - k * 0.07], [0.03, side * 0.05, side * (0.04 + k * 0.04)], false);
+      rig.wingFlap.push({ pivot: w, side });
     }
+  }
+
+  // ── 가슴(앞가슴) — 가늘고 길게 위·앞으로 기울어진 관
+  const thorax = new THREE.Group();
+  thorax.position.set(0, 0.06, -0.02);
+  thorax.rotation.x = 0.62;
+  body.add(thorax);
+  add(thorax, G.cyl, chitin, [0, 0.3, 0], [0.082, 0.62, 0.072]);
+  add(thorax, G.sphereLow, chitin, [0, 0.03, 0], [0.145, 0.155, 0.17]);
+  add(thorax, G.box, chitinDark, [0, 0.3, 0.072], [0.072, 0.54, 0.02], null, false);
+  for (let i = 0; i < 2; i++) {
+    add(thorax, G.cylLow, neon, [0, 0.17 + i * 0.24, 0], [0.088, 0.032, 0.078], null, false);
+  }
+
+  // ── 머리 — 역삼각형 얼굴 · 양옆 큰 겹눈 · 가는 더듬이 2개
+  const head = new THREE.Group();
+  head.position.set(0, 0.6, 0.34);
+  body.add(head); rig.head = head;
+  add(head, G.sphereLow, chitinDark, [0, 0.03, 0.02], [0.145, 0.13, 0.15]);
+  add(head, G.coneLow, chitin, [0, -0.06, 0.08], [0.15, 0.28, 0.12], [Math.PI - 0.22, 0, 0]);
+  for (const side of [-1, 1]) {
+    add(head, G.sphereLow, eyeMat, [side * 0.13, 0.05, 0.05], [0.085, 0.1, 0.095], [0, side * 0.25, 0], false);
+    add(head, G.sphereLow, neon, [side * 0.16, 0.09, 0.12], [0.03, 0.035, 0.02], null, false);
+    add(head, G.cylLow, chitin, [side * 0.05, 0.3, 0.06], [0.011, 0.66, 0.011], [0.34, 0, -side * 0.16], false);
+    add(head, G.coneLow, chitinDark, [side * 0.045, -0.17, 0.12], [0.026, 0.09, 0.026], [Math.PI - 0.35, 0, side * 0.25], false);
+  }
+
+  // ── 기도하는 낫 앞다리(포획각) 2개 — 어깨 → 굵은 대퇴절 → 앞·아래로 접힌 경절 → 발톱
+  rig.arms = [];
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Group();
+    arm.position.set(side * 0.095, 0.46, 0.24);   // 앞가슴 옆면에 붙은 어깨
+    body.add(arm);
+    add(arm, G.sphereLow, chitinDark, [-side * 0.02, -0.01, 0], [0.085, 0.085, 0.085], null, false);
+
+    // 대퇴절 — 앞·위로 뻗은 굵은 마디, 안쪽에 보랏빛 가시
+    const femur = new THREE.Group();
+    femur.rotation.x = 0.7;
+    arm.add(femur);
+    add(femur, G.cyl, chitin, [0, 0.25, 0], [0.055, 0.5, 0.05]);
+    for (let i = 0; i < 3; i++) {
+      add(femur, G.coneLow, neon, [-side * 0.05, 0.12 + i * 0.12, 0.015], [0.02, 0.1, 0.02], [0.25, 0, side * Math.PI / 2], false);
+    }
+
+    // 경절 — 무릎에서 앞·아래로 꺾여 접힌 날카로운 마디
+    const knee = new THREE.Group();
+    knee.position.set(0, 0.5, 0);
+    knee.rotation.x = 1.6;
+    femur.add(knee);
+    add(knee, G.sphereLow, chitinDark, [0, 0, 0], [0.052, 0.052, 0.052], null, false);
+    add(knee, G.cyl, chitin, [0, 0.24, 0], [0.04, 0.48, 0.036]);
+    for (let i = 0; i < 3; i++) {
+      add(knee, G.coneLow, bladeMat, [-side * 0.035, 0.09 + i * 0.12, 0.0], [0.016, 0.075, 0.014], [-1.15, 0, side * Math.PI / 2], false);
+    }
+
+    // 발톱 — 정강이 끝에서 굽어 떨어지는 두 갈고리
+    add(knee, G.cyl, chitinDark, [0, 0.49, 0], [0.028, 0.09, 0.028], null, false);
+    add(knee, G.coneLow, bladeMat, [0, 0.53, 0.05], [0.03, 0.19, 0.028], [1.0, 0, 0]);
+    add(knee, G.coneLow, bladeMat, [0, 0.55, -0.03], [0.024, 0.14, 0.024], [0.7, 0, 0], false);
+    rig.arms.push({ pivot: arm, side });
+  }
+  rig.bothArms = true;
+
+  // ── 보행 다리 4개 (가운뎃다리·뒷다리) — 밖으로 벌린 넓적다리 + 땅을 딛는 긴 정강이
+  rig.legs = [];
+  for (const side of [-1, 1]) {
+    [
+      { z: 0.06, yaw: 0.34, fem: 0.58, shin: 0.9 },
+      { z: -0.2, yaw: -0.42, fem: 0.58, shin: 0.9 },
+    ].forEach((L, i) => {
+      const hip = new THREE.Group();
+      hip.position.set(side * 0.12, 0.06, L.z);
+      hip.rotation.order = 'YXZ';
+      hip.rotation.z = side * 0.7;
+      hip.rotation.y = side * L.yaw;
+      body.add(hip);
+      add(hip, G.cyl, chitinDark, [0, -L.fem / 2, 0], [0.042, L.fem, 0.04]);
+      const knee = new THREE.Group();
+      knee.position.set(0, -L.fem, 0);
+      knee.rotation.z = -side * 0.62;
+      hip.add(knee);
+      add(knee, G.sphereLow, chitin, [0, 0, 0], [0.045, 0.045, 0.045], null, false);
+      add(knee, G.cyl, chitinDark, [0, -L.shin / 2, 0], [0.03, L.shin, 0.028]);
+      add(knee, G.cyl, chitin, [0, -L.shin - 0.02, 0], [0.02, 0.08, 0.02], null, false);
+      add(knee, G.coneLow, chitinDark, [0, -L.shin - 0.05, 0.05], [0.018, 0.12, 0.018], [0.95, 0, 0], false);
+      add(knee, G.coneLow, chitinDark, [0, -L.shin - 0.05, -0.04], [0.016, 0.1, 0.016], [-0.9, 0, 0], false);
+      rig.legs.push({ pivot: hip, knee, phase: i * Math.PI + (side > 0 ? 0 : Math.PI), front: false, left: side > 0 });
+    });
   }
 
   rig.height = 2.2;
@@ -4207,6 +4292,8 @@ export function animateRig(rig, s) {
   for (const leg of rig.legs || []) {
     const swing = Math.sin(rig.walk + leg.phase) * 0.5 * hurry;
     leg.pivot.rotation.x = swing + atk * 0.25 + Math.sin(rig.t * 2 + leg.phase) * 0.03;
+    // 무릎이 있는 다리(사마귀)는 허벅지가 흔들려도 정강이가 곧게 서 있도록 상쇄한다
+    if (leg.knee) leg.knee.rotation.x = -leg.pivot.rotation.x * 0.62;
   }
 
   // 꼬리
@@ -4375,6 +4462,10 @@ export function animateRig(rig, s) {
       }
       if (body) body.rotation.x = -0.14 * wind + 0.3 * hit;
       if (rig.head) rig.head.rotation.x = -0.25 * wind + 0.4 * hit;
+      if (rig.swordPivot) {
+        // 손목 — 대검을 내리칠 때 검끝이 땅을 파고들지 않게 손목으로 각을 받아 준다
+        rig.swordPivot.rotation.x = (rig.swordPivotBase || 0) + rig.wristLift * Math.max(wind, hit);
+      }
     } else if (style === 'swoop') {
       // 날개를 활짝 편 뒤 몸을 숙여 급강하 — 부리/발톱으로 낚아챈다
       for (const w of rig.wings || []) {
@@ -4396,14 +4487,24 @@ export function animateRig(rig, s) {
       if (body) body.rotation.y = 0.18 * wind - 0.22 * hit;
       if (rig.head) rig.head.rotation.x = -0.15 * wind + 0.25 * hit;
     } else if (style === 'slash') {
-      // 뼈칼을 높이 든 뒤 사선으로 내리친다
+      // 뼈칼(낫)을 높이 든 뒤 사선으로 내리친다
       const swordArm = (rig.arms || []).find((a) => a.sword) || rig.arms?.[1] || rig.arms?.[0];
-      if (swordArm) {
-        swordArm.pivot.rotation.x = -2.0 * wind + 1.0 * hit;
-        swordArm.pivot.rotation.z = swordArm.side * (0.5 * wind - 0.8 * hit);
+      if (rig.bothArms) {
+        // 두 낫 앞다리를 함께 들어 내리치는 사마귀
+        for (const ar of rig.arms || []) {
+          ar.pivot.rotation.x = -1.15 * wind + 1.35 * hit;
+          ar.pivot.rotation.z = ar.side * (0.35 * wind - 0.5 * hit);
+        }
+      } else if (swordArm) {
+        swordArm.pivot.rotation.x = -2.0 * wind + (rig.slashDrop == null ? 1.0 : rig.slashDrop) * hit;
+        swordArm.pivot.rotation.z = swordArm.side * (0.5 * wind - (rig.slashSwing == null ? 0.8 : rig.slashSwing) * hit);
       }
       if (body) body.rotation.y = 0.4 * wind - 0.5 * hit;
       if (rig.head) rig.head.rotation.x = -0.2 * wind + 0.35 * hit;
+      if (rig.swordPivot) {
+        // 손목 — 휘두를 때 검끝이 몸/땅을 파고들지 않게 손목으로 각을 받아 준다
+        rig.swordPivot.rotation.x = (rig.swordPivotBase || 0) + rig.wristLift * Math.max(wind, hit);
+      }
     } else if (style === 'shoot') {
       // 두 팔을 들어 조준했다가 반동으로 뒤로 젖힌다 (궁수 · 카우보이 · 군인 · 총잡이)
       for (const ar of rig.arms || []) {
@@ -4434,6 +4535,8 @@ export function animateRig(rig, s) {
     rig.barrel.position.z = rig.barrel.userData.baseZ;
     rig.barrel.rotation.x = 0;
   }
+  // 검 손목도 공격 모션이 끝나면 원래 각도로 돌아온다
+  if (rig.swordPivot && rig.attackHold <= 0) rig.swordPivot.rotation.x = rig.swordPivotBase || 0;
 
   // 피격/스킬 발광 (큰 유닛은 발광을 줄여 본래 색이 살아 있게)
   const glow = (rig.hurt * 0.9 + sk * 0.35) * (rig.glowScale == null ? 1 : rig.glowScale);
