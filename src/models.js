@@ -3680,8 +3680,8 @@ function buildMutantMantis(g, m, rig) {
   rig.legs = [];
   for (const side of [-1, 1]) {
     [
-      { z: 0.06, yaw: 0.34, fem: 0.52, shin: 1.68 },
-      { z: -0.2, yaw: -0.42, fem: 0.52, shin: 1.68 },
+      { z: 0.06, yaw: 0.34, fem: 0.5, shin: 1.4 },
+      { z: -0.2, yaw: -0.42, fem: 0.5, shin: 1.4 },
     ].forEach((L, i) => {
       const hip = new THREE.Group();
       hip.position.set(side * 0.1, 0.1, L.z);
