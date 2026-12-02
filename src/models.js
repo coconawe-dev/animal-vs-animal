@@ -3605,8 +3605,8 @@ function buildMutantMantis(g, m, rig) {
   for (const side of [-1, 1]) {
     for (let k = 0; k < 2; k++) {
       const w = new THREE.Group();
-      w.position.set(side * (0.055 + k * 0.055), 0.235 - k * 0.02, -0.12);
-      w.rotation.x = 0.1 + k * 0.03;
+      w.position.set(side * (0.055 + k * 0.055), 0.3 - k * 0.025, -0.1);
+      w.rotation.x = 0.16 + k * 0.03;
       body.add(w);
       add(w, G.sphereLow, wingMat, [0, 0, -0.48 - k * 0.06], [0.1 - k * 0.015, 0.024, 0.5 - k * 0.06], [0, side * 0.04, side * (0.05 + k * 0.04)], false);
       rig.wingFlap.push({ pivot: w, side });
@@ -3689,13 +3689,13 @@ function buildMutantMantis(g, m, rig) {
       hip.rotation.z = side * 2.3;   // 넓적다리는 밖·위로 → 무릎이 등 위로 솟는다
       hip.rotation.y = side * L.yaw;
       body.add(hip);
-      add(hip, G.cyl, chitinDark, [0, -L.fem / 2, 0], [0.042, L.fem, 0.04]);
+      add(hip, G.cyl, chitinDark, [0, -L.fem / 2, 0], [0.05, L.fem, 0.047]);
       const knee = new THREE.Group();
       knee.position.set(0, -L.fem, 0);
       knee.rotation.z = -side * 2.24;   // 정강이는 다시 수직으로 떨어진다
       hip.add(knee);
       add(knee, G.sphereLow, chitin, [0, 0, 0], [0.045, 0.045, 0.045], null, false);
-      add(knee, G.cyl, chitinDark, [0, -L.shin / 2, 0], [0.03, L.shin, 0.028]);
+      add(knee, G.cyl, chitinDark, [0, -L.shin / 2, 0], [0.036, L.shin, 0.033]);
       add(knee, G.cyl, chitin, [0, -L.shin - 0.02, 0], [0.02, 0.08, 0.02], null, false);
       add(knee, G.coneLow, chitinDark, [0, -L.shin - 0.05, 0.05], [0.018, 0.12, 0.018], [0.95, 0, 0], false);
       add(knee, G.coneLow, chitinDark, [0, -L.shin - 0.05, -0.04], [0.016, 0.1, 0.016], [-0.9, 0, 0], false);
