@@ -3592,12 +3592,16 @@ function buildMutantMantis(g, m, rig) {
   const tail = new THREE.Group();
   tail.position.set(0, 0.04, -0.18);
   body.add(tail); rig.tail = tail;
-  add(tail, G.sphereLow, chitin, [0, 0.02, -0.32], [0.235, 0.215, 0.4]);
-  add(tail, G.sphereLow, chitin, [0, -0.03, -0.72], [0.2, 0.185, 0.36]);
-  add(tail, G.sphereLow, chitinDark, [0, -0.08, -1.06], [0.15, 0.14, 0.3]);
-  add(tail, G.coneLow, chitinDark, [0, -0.1, -1.3], [0.075, 0.24, 0.07], [-Math.PI / 2, 0, 0]);
-  for (let i = 0; i < 3; i++) {
-    add(tail, G.cylLow, neon, [0, 0.0 - i * 0.03, -0.2 - i * 0.32], [0.24 - i * 0.025, 0.045, 0.22 - i * 0.024], [Math.PI / 2, 0, 0], false);
+  add(tail, G.sphereLow, chitin, [0, 0.02, -0.3], [0.23, 0.21, 0.37]);
+  add(tail, G.sphereLow, chitinDark, [0, -0.02, -0.63], [0.2, 0.185, 0.33]);
+  add(tail, G.sphereLow, chitin, [0, -0.07, -0.95], [0.16, 0.15, 0.28]);
+  add(tail, G.sphereLow, chitinDark, [0, -0.1, -1.2], [0.1, 0.1, 0.19]);
+  add(tail, G.coneLow, chitinDark, [0, -0.11, -1.36], [0.06, 0.2, 0.06], [-Math.PI / 2, 0, 0]);
+  // 보랏빛 무늬 — 배 마디 옆면의 점무늬
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      add(tail, G.sphereLow, neon, [side * (0.15 - i * 0.02), 0.05 - i * 0.035, -0.3 - i * 0.3], [0.05, 0.055, 0.07], null, false);
+    }
   }
 
   // 접힌 반투명 날개 2쌍 — 배 위로 겹쳐 눕는다
@@ -3605,10 +3609,10 @@ function buildMutantMantis(g, m, rig) {
   for (const side of [-1, 1]) {
     for (let k = 0; k < 2; k++) {
       const w = new THREE.Group();
-      w.position.set(side * (0.055 + k * 0.055), 0.3 - k * 0.025, -0.1);
+      w.position.set(side * (0.055 + k * 0.055), 0.3 - k * 0.025, -0.2);
       w.rotation.x = 0.16 + k * 0.03;
       body.add(w);
-      add(w, G.sphereLow, wingMat, [0, 0, -0.48 - k * 0.06], [0.1 - k * 0.015, 0.024, 0.5 - k * 0.06], [0, side * 0.04, side * (0.05 + k * 0.04)], false);
+      add(w, G.sphereLow, wingMat, [0, 0, -0.5 - k * 0.06], [0.115 - k * 0.015, 0.024, 0.52 - k * 0.07], [0, side * 0.04, side * (0.05 + k * 0.04)], false);
       rig.wingFlap.push({ pivot: w, side });
     }
   }
