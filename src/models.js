@@ -3424,11 +3424,11 @@ function buildHealer(g, m, rig) {
   staff.position.set(0, -0.5, 0.08);
   staff.rotation.x = -0.14;
   staffArm.pivot.add(staff);
-  add(staff, G.cyl, wood, [0, 0.32, 0], [0.04, 1.5, 0.04]);
+  add(staff, G.cyl, wood, [0, 0.34, 0], [0.04, 1.7, 0.04]);
   add(staff, G.cyl, gold, [0, -0.1, 0], [0.06, 0.1, 0.06], null, false);
-  add(staff, G.torus, gold, [0, 1.1, 0], [0.16, 0.16, 0.22], [0, 0, 0], false);
-  add(staff, G.box, glow, [0, 1.1, 0], [0.07, 0.28, 0.06], null, false);
-  add(staff, G.box, glow, [0, 1.14, 0], [0.26, 0.07, 0.06], null, false);
+  add(staff, G.torus, gold, [0, 1.42, 0], [0.17, 0.17, 0.22], [0, 0, 0], false);
+  add(staff, G.box, glow, [0, 1.42, 0], [0.07, 0.3, 0.06], null, false);
+  add(staff, G.box, glow, [0, 1.46, 0], [0.28, 0.07, 0.06], null, false);
 
   // 왼손엔 작은 빛의 성수
   const hand = arms.find((a) => a.side < 0);
@@ -3584,22 +3584,21 @@ function buildMutantMantis(g, m, rig) {
     }
   }
 
-  // 거대한 낫 앞다리 2개 — 위로 치켜든 삼각 날
+  // 거대한 낫 앞다리 2개 — 어깨에서 위로 치켜든 삼각 날 (사마귀 실루엣의 핵심)
   rig.arms = [];
   for (const side of [-1, 1]) {
     const arm = new THREE.Group();
-    arm.position.set(side * 0.26, 0.22, 0.2);
-    arm.rotation.set(-0.45, 0, side * 0.16);
+    arm.position.set(side * 0.2, 0.24, 0.14);
     body.add(arm);
-    add(arm, G.cyl, chitin, [side * 0.08, -0.18, 0.06], [0.07, 0.42, 0.07], [0.3, 0, side * 0.2]);
+    add(arm, G.cyl, chitin, [side * 0.04, 0.13, 0.02], [0.07, 0.34, 0.07], [0, 0, side * 0.1]);
     const fore = new THREE.Group();
-    fore.position.set(side * 0.12, -0.36, 0.16);
-    fore.rotation.set(-1.05, 0, side * 0.14);
+    fore.position.set(side * 0.06, 0.3, 0.06);
+    fore.rotation.set(0.55, 0, side * 0.1);
     arm.add(fore);
-    add(fore, G.box, chitin, [0, 0.34, 0], [0.1, 0.76, 0.07]);
-    add(fore, G.coneLow, blade, [0, 0.8, 0.02], [0.1, 0.46, 0.05]);
+    add(fore, G.box, chitin, [0, 0.42, 0], [0.1, 0.86, 0.07]);
+    add(fore, G.coneLow, blade, [0, 0.95, 0.02], [0.1, 0.5, 0.05]);
     for (let i = 0; i < 3; i++) {
-      add(fore, G.coneLow, blade, [side * 0.03, 0.2 + i * 0.22, 0.06], [0.05, 0.17, 0.03], [0.9, 0, 0], false);
+      add(fore, G.coneLow, blade, [side * 0.04, 0.28 + i * 0.24, 0.06], [0.055, 0.2, 0.03], [0.9, 0, 0], false);
     }
     rig.arms.push({ pivot: arm, side });
   }
@@ -3653,8 +3652,10 @@ function buildAdmin(g, m, rig) {
   add(cape, G.box, gold, [0, -0.1, -0.03], [0.5, 0.06, 0.1], null, false);
   add(cape, G.box, gold, [0, -1.56, -0.14], [0.6, 0.06, 0.05], null, false);
 
-  // 왕관 — 금빛 띠 + 뾰족한 다섯 봉우리
+  // 투구 — 금빛 눈 가리개(바이저) + 눈
   add(head, G.sphere, skin, [0, 0.02, 0.02], [0.2, 0.21, 0.19]);
+  add(head, G.box, gold, [0, 0.05, 0.185], [0.34, 0.1, 0.06], null, false);
+  add(head, G.box, holoSolid, [0, 0.05, 0.22], [0.26, 0.03, 0.02], null, false);
   add(head, G.cylLow, gold, [0, 0.24, 0], [0.28, 0.1, 0.28]);
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2;
@@ -3724,8 +3725,8 @@ function buildHacker(g, m, rig) {
   add(head, G.coneLow, hood, [0, 0.32, -0.08], [0.26, 0.4, 0.26], [0.2, 0, 0]);
   add(head, G.sphereLow, hood2, [0, -0.02, 0.12], [0.17, 0.15, 0.1], null, false);
   // 네온 초록 LED 바이저 (가로 띠) + 눈 점멸
-  add(head, G.box, visor, [0, 0.04, 0.2], [0.34, 0.08, 0.04], null, false);
-  add(head, G.box, hood2, [0, -0.08, 0.14], [0.26, 0.14, 0.1], null, false);
+  add(head, G.box, visor, [0, 0.05, 0.275], [0.36, 0.09, 0.05], null, false);
+  add(head, G.box, hood2, [0, -0.09, 0.2], [0.28, 0.16, 0.12], null, false);
   add(head, G.box, neon, [0, 0.25, 0.02], [0.3, 0.04, 0.26], null, false);
 
   const arms = warriorArms(body, rig, { sleeve: hood, padMat: hood2, handMat: skin, len: 0.48 });
@@ -3751,15 +3752,15 @@ function buildHacker(g, m, rig) {
     add(hand.pivot, G.box, neon, [0, -0.44 - i * 0.09, 0.18], [0.12, 0.02, 0.01], null, false);
   }
 
-  // 등 뒤에 떠다니는 네온 코드 큐브 4개
+  // 등 뒤에 떠다니는 네온 코드 큐브 4개 (얼굴을 가리지 않게 살짝 뒤·옆으로)
   rig.floaters = [];
   for (let i = 0; i < 4; i++) {
     const c = new THREE.Group();
     const a = (i / 4) * Math.PI * 2;
-    c.position.set(Math.cos(a) * 0.62, 0.3 + (i % 2) * 0.34, Math.sin(a) * 0.5 - 0.18);
+    c.position.set(Math.cos(a) * 0.72, 0.28 + (i % 2) * 0.36, Math.sin(a) * 0.44 - 0.3);
     body.add(c);
-    add(c, G.box, neon, [0, 0, 0], [0.13, 0.13, 0.13], null, false);
-    add(c, G.sphereLow, holo, [0, 0, 0], [0.2, 0.2, 0.2], null, false);
+    add(c, G.box, neon, [0, 0, 0], [0.11, 0.11, 0.11], null, false);
+    add(c, G.sphereLow, holo, [0, 0, 0], [0.17, 0.17, 0.17], null, false);
     rig.floaters.push({ node: c, baseY: c.position.y, phase: i * 1.5 });
   }
   // 어깨의 코드 줄기 (스크롤되는 명령 창 느낌)
@@ -3934,7 +3935,7 @@ function buildSniper(g, m, rig) {
   rifleArm.sword = true;
   const rifle = new THREE.Group();
   rifle.position.set(0, -0.46, 0.22);
-  rifle.rotation.set(-1.42, 0, 0);
+  rifle.rotation.set(1.25, 0, 0);
   rifleArm.pivot.add(rifle);
   add(rifle, G.box, strap, [0, 0, -0.28], [0.1, 0.16, 0.42]);
   add(rifle, G.box, steel, [0, 0, 0.12], [0.09, 0.12, 0.5]);
