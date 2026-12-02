@@ -3374,6 +3374,586 @@ function buildSpikeBarricade(g, m, rig) {
   rig.height = 1.66;
 }
 
+/* ───────── 신규 8종 (힐러 · 괴물크랩 · 돌연변이 사마귀 · 운영자 · 해커 · 탱크 · 전차 · 스나이퍼) ─────────
+   실루엣만 봐도 장비가 읽히게 만든다: 로브+지팡이 / 갑각+집게 / 낫 앞다리+날개 /
+   왕관+홀로그램 링 / 후드+바이저+코드 큐브 / 무한괘도+주포 / 바퀴+기관총 포탑 / 길리 망토+스코프총. */
+
+/* 💚 힐러 — 흰 성직자 로브 · 금빛 두건 · 빛나는 치유 지팡이 · 초록 십자 오라 */
+function buildHealer(g, m, rig) {
+  const robe = mat(0xf6f8fc, { roughness: 0.9 });
+  const robeShade = mat(0xdce4f0, { roughness: 0.88 });
+  const gold = mat(0xd8b25a, { metalness: 0.55, roughness: 0.35, emissive: 0x2a2000, emissiveIntensity: 0.25 });
+  const skin = mat(0xf0d8bc, { roughness: 0.8 });
+  const wood = mat(0xbfa878, { roughness: 0.7 });
+  const glow = new THREE.MeshBasicMaterial({ color: 0x9bff9a });
+  rig.matList.push(robe, robeShade, gold, skin, wood);
+
+  const { body, head } = warriorBase(g, m, rig, {
+    y: 1.0, legMat: robeShade, bootMat: gold, torsoMat: robe,
+    torso: [0.5, 0.62, 0.36], torsoY: 0.14, headMat: skin, legW: 0.2,
+  });
+
+  // 로브 자락 — 발밑까지 흐르는 천 (꼬리 슬롯으로 살랑인다)
+  const skirt = new THREE.Group();
+  skirt.position.set(0, -0.2, 0);
+  body.add(skirt); rig.tail = skirt;
+  add(skirt, G.cone, robe, [0, -0.36, 0], [0.46, 0.8, 0.42]);
+  add(skirt, G.box, gold, [0, 0.02, 0.02], [0.54, 0.09, 0.44]);
+  add(skirt, G.box, robeShade, [0, -0.62, 0.02], [0.6, 0.08, 0.5], null, false);
+
+  // 가슴의 빛나는 초록 십자
+  add(body, G.box, glow, [0, 0.2, 0.2], [0.08, 0.3, 0.05], null, false);
+  add(body, G.box, glow, [0, 0.24, 0.21], [0.24, 0.08, 0.05], null, false);
+  add(body, G.sphereLow, gold, [0.3, 0.4, 0], [0.16, 0.12, 0.18], null, false);
+  add(body, G.sphereLow, gold, [-0.3, 0.4, 0], [0.16, 0.12, 0.18], null, false);
+
+  // 두건 + 금빛 테 + 얼굴
+  add(head, G.sphere, robe, [0, 0.12, -0.02], [0.25, 0.23, 0.25]);
+  add(head, G.coneLow, robe, [0, 0.32, -0.07], [0.24, 0.32, 0.24], [0.16, 0, 0]);
+  add(head, G.box, gold, [0, 0.2, 0.06], [0.32, 0.05, 0.26], null, false);
+  add(head, G.sphereLow, skin, [0, 0.0, 0.12], [0.16, 0.14, 0.11], null, false);
+  add(head, G.sphereLow, m.dark, [0.07, 0.01, 0.2], [0.03, 0.026, 0.02], null, false);
+  add(head, G.sphereLow, m.dark, [-0.07, 0.01, 0.2], [0.03, 0.026, 0.02], null, false);
+
+  const arms = warriorArms(body, rig, { sleeve: robe, padMat: gold, handMat: skin, len: 0.48 });
+
+  // 오른손 치유 지팡이 — 나무 자루 · 금빛 고리 · 빛나는 초록 십자
+  const staffArm = arms.find((a) => a.side > 0);
+  staffArm.sword = true;
+  const staff = new THREE.Group();
+  staff.position.set(0, -0.5, 0.08);
+  staff.rotation.x = -0.14;
+  staffArm.pivot.add(staff);
+  add(staff, G.cyl, wood, [0, 0.32, 0], [0.04, 1.5, 0.04]);
+  add(staff, G.cyl, gold, [0, -0.1, 0], [0.06, 0.1, 0.06], null, false);
+  add(staff, G.torus, gold, [0, 1.1, 0], [0.16, 0.16, 0.22], [0, 0, 0], false);
+  add(staff, G.box, glow, [0, 1.1, 0], [0.07, 0.28, 0.06], null, false);
+  add(staff, G.box, glow, [0, 1.14, 0], [0.26, 0.07, 0.06], null, false);
+
+  // 왼손엔 작은 빛의 성수
+  const hand = arms.find((a) => a.side < 0);
+  add(hand.pivot, G.sphereLow, glow, [0, -0.5, 0.12], [0.11, 0.11, 0.11], null, false);
+
+  // 발밑 초록 오라 링
+  const aura = new THREE.Mesh(
+    new THREE.RingGeometry(0.52, 0.78, 24),
+    new THREE.MeshBasicMaterial({
+      color: 0x9bff9a, transparent: true, opacity: 0.26,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    }),
+  );
+  aura.rotation.x = -Math.PI / 2;
+  aura.position.y = -0.98;
+  body.add(aura);
+  rig.auraRing = aura;
+
+  rig.height = 2.0;
+  rig.upright = true;
+}
+
+/* 🦀 괴물크랩 — 거대하고 붉은 갑각 · 비대칭 집게발 2개 · 솟은 눈자루 2개 · 다관절 다리 8개 */
+function buildMonsterCrab(g, m, rig) {
+  const shell = mat(0xc0392b, { roughness: 0.5, metalness: 0.12 });
+  const shellDark = mat(0x6e1f16, { roughness: 0.6 });
+  const shellLight = mat(0xe8836a, { roughness: 0.48 });
+  const clawMat = mat(0xd8483a, { roughness: 0.42 });
+  const joint = mat(0x8a2a1e, { roughness: 0.72 });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffe066 });
+  rig.matList.push(shell, shellDark, shellLight, clawMat, joint);
+
+  const body = new THREE.Group();
+  body.position.y = 1.05;
+  g.add(body); rig.body = body; rig.bodyY = 1.05;
+
+  // 갑각 — 넓고 낮은 등딱지 + 테두리 가시
+  add(body, G.sphere, shell, [0, 0, 0], [1.05, 0.56, 0.92]);
+  add(body, G.sphere, shellLight, [0, 0.18, 0.06], [0.8, 0.4, 0.72]);
+  add(body, G.box, shellDark, [0, -0.2, 0.12], [1.5, 0.26, 1.0]);
+  add(body, G.box, joint, [0, -0.34, 0.5], [1.2, 0.14, 0.5], null, false);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    add(body, G.coneLow, shellDark,
+      [Math.cos(a) * 0.7, 0.26, Math.sin(a) * 0.56], [0.13, 0.32, 0.13],
+      [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5], false);
+  }
+
+  // 솟은 눈자루 2개 — 세로로 높이 올라간 흔들리는 눈
+  rig.eyeStalks = [];
+  for (const side of [-1, 1]) {
+    const stalk = new THREE.Group();
+    stalk.position.set(side * 0.24, 0.34, 0.5);
+    stalk.rotation.set(-0.32, 0, side * -0.2);
+    body.add(stalk);
+    add(stalk, G.cyl, joint, [0, 0.24, 0], [0.06, 0.5, 0.06]);
+    add(stalk, G.sphereLow, shellDark, [0, 0.52, 0], [0.12, 0.12, 0.12]);
+    add(stalk, G.sphereLow, eyeMat, [0, 0.53, 0.07], [0.06, 0.06, 0.035], null, false);
+    rig.eyeStalks.push(stalk);
+  }
+
+  // 입 부근 — 큰 집게 사이의 검은 턱
+  add(body, G.box, m.dark, [0, -0.12, 0.62], [0.42, 0.16, 0.2], null, false);
+
+  // 다관절 다리 8개 (한쪽 4개) — 엉덩이 → 무릎 → 발끝
+  rig.legs = [];
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const hip = new THREE.Group();
+      hip.position.set(side * 0.74, -0.1, 0.46 - i * 0.32);
+      hip.rotation.y = side * (0.36 + i * 0.3);
+      body.add(hip);
+      add(hip, G.cyl, joint, [side * 0.24, 0.02, 0], [0.075, 0.56, 0.075], [0, 0, side * Math.PI / 2.4]);
+      const knee = new THREE.Group();
+      knee.position.set(side * 0.5, -0.16, 0);
+      hip.add(knee);
+      add(knee, G.cyl, shell, [side * 0.14, -0.34, 0], [0.06, 0.76, 0.06], [0, 0, side * 0.5]);
+      add(knee, G.coneLow, shellDark, [side * 0.34, -0.72, 0], [0.05, 0.22, 0.05], [0, 0, side * 0.42], false);
+      rig.legs.push({ pivot: hip, phase: i * Math.PI * 0.5 + (side > 0 ? 0 : Math.PI), front: i < 2, left: side > 0 });
+    }
+  }
+
+  // 비대칭 집게발 — 오른쪽이 훨씬 거대하다
+  rig.arms = [];
+  for (const side of [1, -1]) {
+    const k = side > 0 ? 1.0 : 0.76;
+    const arm = new THREE.Group();
+    arm.position.set(side * 0.62, 0.02, 0.56);
+    arm.rotation.set(-0.18, side * -0.26, side * 0.2);
+    body.add(arm);
+    add(arm, G.cyl, joint, [side * 0.28, 0.04, 0], [0.11 * k, 0.64 * k, 0.11 * k], [0, 0, side * Math.PI / 2.3]);
+    const claw = new THREE.Group();
+    claw.position.set(side * 0.6, 0.0, 0);
+    arm.add(claw);
+    add(claw, G.sphereLow, clawMat, [0, 0, 0], [0.3 * k, 0.22 * k, 0.22 * k]);
+    add(claw, G.coneLow, clawMat, [0, 0.15 * k, 0.28 * k], [0.1 * k, 0.52 * k, 0.1 * k], [Math.PI / 2.5, 0, 0]);
+    add(claw, G.coneLow, clawMat, [0, -0.15 * k, 0.26 * k], [0.1 * k, 0.46 * k, 0.1 * k], [Math.PI / 1.75, 0, 0]);
+    rig.arms.push({ pivot: arm, side });
+  }
+
+  rig.height = 2.0;
+}
+
+/* 🦗 돌연변이 사마귀 — 형광초록+보라 외골격 · 거대 낫 앞다리 · 큰 겹눈 · 반투명 날개 · 긴 배 */
+function buildMutantMantis(g, m, rig) {
+  const chitin = mat(0x64ff5a, { roughness: 0.4, metalness: 0.15, emissive: 0x0a3a0a, emissiveIntensity: 0.4 });
+  const chitinDark = mat(0x2b1a4a, { roughness: 0.52, emissive: 0x160a2a, emissiveIntensity: 0.35 });
+  const neon = mat(0xc06bff, { roughness: 0.3, emissive: 0x5a1a8a, emissiveIntensity: 0.6 });
+  const blade = mat(0xd8ffcf, { roughness: 0.24, metalness: 0.5 });
+  const wingMat = mat(0xbff5ff, { transparent: true, opacity: 0.42, roughness: 0.2, side: THREE.DoubleSide });
+  rig.matList.push(chitin, chitinDark, neon, blade);
+
+  const body = new THREE.Group();
+  body.position.y = 1.25;
+  g.add(body); rig.body = body; rig.bodyY = 1.25;
+
+  // 긴 배 — 뒤로 마디마디 이어지는 꼬리
+  const tail = new THREE.Group();
+  tail.position.set(0, -0.08, -0.28);
+  body.add(tail); rig.tail = tail;
+  add(tail, G.sphereLow, chitin, [0, -0.06, -0.5], [0.34, 0.3, 0.9]);
+  add(tail, G.sphereLow, chitinDark, [0, -0.08, -1.08], [0.27, 0.23, 0.62]);
+  for (let i = 0; i < 3; i++) {
+    add(tail, G.coneLow, neon, [0, 0.2 - i * 0.03, -0.34 - i * 0.34], [0.07, 0.28, 0.07], [0.5, 0, 0], false);
+  }
+
+  // 가슴
+  add(body, G.sphere, chitin, [0, 0.06, 0.1], [0.33, 0.46, 0.38]);
+  add(body, G.box, chitinDark, [0, 0.0, 0.18], [0.3, 0.42, 0.1], null, false);
+
+  // 머리 — 삼각형 얼굴 · 큰 겹눈 두 개 · 더듬이
+  const head = new THREE.Group();
+  head.position.set(0, 0.5, 0.14);
+  body.add(head); rig.head = head;
+  add(head, G.sphereLow, chitinDark, [0, 0.14, 0.02], [0.3, 0.26, 0.26]);
+  add(head, G.coneLow, chitin, [0, 0.0, 0.2], [0.17, 0.32, 0.17], [Math.PI / 2.3, 0, 0]);
+  for (const side of [-1, 1]) {
+    add(head, G.sphereLow, neon, [side * 0.2, 0.16, 0.1], [0.13, 0.13, 0.11], null, false);
+    add(head, G.sphereLow, m.dark, [side * 0.24, 0.17, 0.16], [0.06, 0.06, 0.04], null, false);
+    add(head, G.cyl, chitin, [side * 0.1, 0.42, -0.06], [0.02, 0.58, 0.02], [0.36, 0, side * 0.2], false);
+  }
+
+  // 다리 4개 (뒤쪽 두 쌍)
+  rig.legs = [];
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 2; i++) {
+      const hip = new THREE.Group();
+      hip.position.set(side * 0.22, -0.28, -0.04 - i * 0.26);
+      body.add(hip);
+      add(hip, G.cyl, chitinDark, [side * 0.16, -0.36, 0], [0.055, 0.74, 0.055], [0, 0, side * 0.3]);
+      add(hip, G.coneLow, chitinDark, [side * 0.3, -0.76, 0.02], [0.045, 0.18, 0.045], [0, 0, side * 0.4], false);
+      rig.legs.push({ pivot: hip, phase: i * Math.PI + (side > 0 ? 0 : Math.PI), front: i === 0, left: side > 0 });
+    }
+  }
+
+  // 거대한 낫 앞다리 2개 — 위로 치켜든 삼각 날
+  rig.arms = [];
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Group();
+    arm.position.set(side * 0.26, 0.22, 0.2);
+    arm.rotation.set(-0.45, 0, side * 0.16);
+    body.add(arm);
+    add(arm, G.cyl, chitin, [side * 0.08, -0.18, 0.06], [0.07, 0.42, 0.07], [0.3, 0, side * 0.2]);
+    const fore = new THREE.Group();
+    fore.position.set(side * 0.12, -0.36, 0.16);
+    fore.rotation.set(-1.05, 0, side * 0.14);
+    arm.add(fore);
+    add(fore, G.box, chitin, [0, 0.34, 0], [0.1, 0.76, 0.07]);
+    add(fore, G.coneLow, blade, [0, 0.8, 0.02], [0.1, 0.46, 0.05]);
+    for (let i = 0; i < 3; i++) {
+      add(fore, G.coneLow, blade, [side * 0.03, 0.2 + i * 0.22, 0.06], [0.05, 0.17, 0.03], [0.9, 0, 0], false);
+    }
+    rig.arms.push({ pivot: arm, side });
+  }
+
+  // 반투명 날개 2쌍
+  rig.wings = [];
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < 2; k++) {
+      const w = new THREE.Group();
+      w.position.set(side * 0.16, 0.24 + k * 0.03, -0.16);
+      body.add(w);
+      add(w, G.sphereLow, wingMat, [side * 0.5, 0, -0.3 - k * 0.1], [0.68, 0.03, 0.3], [0, side * 0.24, side * 0.1], false);
+      rig.wings.push({ pivot: w, side });
+    }
+  }
+
+  rig.height = 2.2;
+  rig.upright = true;
+}
+
+/* 👑 운영자 — 금색 왕관 · 머리 위 ADMIN 홀로그램 링 · 검정+금빛 코트 · 관리자 권한 지팡이 */
+function buildAdmin(g, m, rig) {
+  const coat = mat(0x16181f, { roughness: 0.78 });
+  const coat2 = mat(0x0b0c11, { roughness: 0.8 });
+  const gold = mat(0xffc23a, { metalness: 0.82, roughness: 0.26, emissive: 0x5a3a00, emissiveIntensity: 0.4 });
+  const skin = mat(0xe8c9a0, { roughness: 0.8 });
+  const holo = new THREE.MeshBasicMaterial({
+    color: 0xffd24a, transparent: true, opacity: 0.55,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const holoSolid = new THREE.MeshBasicMaterial({ color: 0xffe066 });
+  rig.matList.push(coat, coat2, gold, skin);
+
+  const { body, head } = warriorBase(g, m, rig, {
+    y: 1.08, legMat: coat2, bootMat: gold, torsoMat: coat,
+    torso: [0.56, 0.68, 0.4], torsoY: 0.16, headMat: skin,
+  });
+
+  // 코트 앞섶 금장 · 벨트 · 어깨 장식
+  add(body, G.box, gold, [0, 0.2, 0.21], [0.1, 0.5, 0.06], null, false);
+  add(body, G.box, gold, [0, -0.16, 0.02], [0.58, 0.12, 0.44]);
+  add(body, G.sphereLow, coat2, [0.34, 0.42, 0], [0.2, 0.15, 0.22], null, false);
+  add(body, G.sphereLow, coat2, [-0.34, 0.42, 0], [0.2, 0.15, 0.22], null, false);
+  for (const side of [1, -1]) add(body, G.coneLow, gold, [side * 0.4, 0.54, 0], [0.06, 0.26, 0.06], [0, 0, side * 0.4]);
+
+  // 길게 흐르는 코트 자락
+  const cape = new THREE.Group();
+  cape.position.set(0, 0.42, -0.22);
+  body.add(cape); rig.tail = cape;
+  add(cape, G.box, coat, [0, -0.82, -0.08], [0.66, 1.5, 0.06], [0.14, 0, 0], false);
+  add(cape, G.box, gold, [0, -0.1, -0.03], [0.5, 0.06, 0.1], null, false);
+  add(cape, G.box, gold, [0, -1.56, -0.14], [0.6, 0.06, 0.05], null, false);
+
+  // 왕관 — 금빛 띠 + 뾰족한 다섯 봉우리
+  add(head, G.sphere, skin, [0, 0.02, 0.02], [0.2, 0.21, 0.19]);
+  add(head, G.cylLow, gold, [0, 0.24, 0], [0.28, 0.1, 0.28]);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    add(head, G.coneLow, gold, [Math.cos(a) * 0.2, 0.36, Math.sin(a) * 0.2], [0.05, 0.2, 0.05], null, false);
+  }
+  add(head, G.sphereLow, holoSolid, [0, 0.26, 0.22], [0.05, 0.05, 0.03], null, false);
+
+  // 머리 위 ADMIN 홀로그램 링 (두 겹)
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.018, 6, 24), holo);
+  ring.position.set(0, 0.56, 0);
+  ring.rotation.x = Math.PI / 2;
+  head.add(ring);
+  rig.adminRing = ring;
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.012, 6, 20), holo);
+  ring2.position.set(0, 0.46, 0);
+  ring2.rotation.x = Math.PI / 2;
+  head.add(ring2);
+  rig.adminRing2 = ring2;
+  // 홀로그램 글자 블록 (ADMIN)
+  for (let i = 0; i < 5; i++) {
+    add(head, G.box, holoSolid, [(i - 2) * 0.09, 0.56, 0.34], [0.06, 0.05, 0.01], null, false);
+  }
+
+  const arms = warriorArms(body, rig, { sleeve: coat, padMat: coat2, handMat: skin, len: 0.5 });
+
+  // 오른손 관리자 권한 지팡이 — 금장 자루 + 홀로그램 패널
+  const staffArm = arms.find((a) => a.side > 0);
+  staffArm.sword = true;
+  const staff = new THREE.Group();
+  staff.position.set(0, -0.5, 0.08);
+  staff.rotation.x = -0.12;
+  staffArm.pivot.add(staff);
+  add(staff, G.cyl, coat2, [0, 0.34, 0], [0.035, 1.6, 0.035]);
+  add(staff, G.sphereLow, gold, [0, 1.18, 0], [0.09, 0.09, 0.09], null, false);
+  const panel = add(staff, G.plane, holo, [0, 1.44, 0], [0.62, 0.4, 1], null, false);
+  panel.rotation.set(0, 0, 0);
+  const panel2 = add(staff, G.plane, holo, [0, 1.44, -0.02], [0.62, 0.4, 1], [0, Math.PI / 2, 0], false);
+  panel2.rotation.set(0, Math.PI / 2, 0);
+  for (let i = 0; i < 3; i++) {
+    add(staff, G.box, holoSolid, [0, 1.55 - i * 0.1, 0.01], [0.34, 0.03, 0.01], null, false);
+  }
+
+  rig.height = 2.25;
+  rig.upright = true;
+}
+
+/* 💻 해커 — 검은 후드 · 네온 초록 LED 바이저 · 떠다니는 코드 큐브 · 홀로그램 노트북 */
+function buildHacker(g, m, rig) {
+  const hood = mat(0x14161c, { roughness: 0.86 });
+  const hood2 = mat(0x080a0e, { roughness: 0.9 });
+  const neon = mat(0x4dff88, { roughness: 0.25, emissive: 0x1a8a44, emissiveIntensity: 0.9 });
+  const visor = new THREE.MeshBasicMaterial({ color: 0x6bff9a });
+  const skin = mat(0xbfa28a, { roughness: 0.82 });
+  const holo = new THREE.MeshBasicMaterial({
+    color: 0x4dff88, transparent: true, opacity: 0.42,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+  });
+  rig.matList.push(hood, hood2, neon, skin);
+
+  const { body, head } = warriorBase(g, m, rig, {
+    y: 1.0, legMat: hood2, bootMat: neon, torsoMat: hood,
+    torso: [0.5, 0.62, 0.36], torsoY: 0.14, headMat: skin, legW: 0.2,
+  });
+
+  // 후드 — 머리를 덮는 큰 삼각 후드 + 남은 얼굴 그늘
+  add(head, G.sphere, hood, [0, 0.1, -0.02], [0.26, 0.25, 0.26]);
+  add(head, G.coneLow, hood, [0, 0.32, -0.08], [0.26, 0.4, 0.26], [0.2, 0, 0]);
+  add(head, G.sphereLow, hood2, [0, -0.02, 0.12], [0.17, 0.15, 0.1], null, false);
+  // 네온 초록 LED 바이저 (가로 띠) + 눈 점멸
+  add(head, G.box, visor, [0, 0.04, 0.2], [0.34, 0.08, 0.04], null, false);
+  add(head, G.box, hood2, [0, -0.08, 0.14], [0.26, 0.14, 0.1], null, false);
+  add(head, G.box, neon, [0, 0.25, 0.02], [0.3, 0.04, 0.26], null, false);
+
+  const arms = warriorArms(body, rig, { sleeve: hood, padMat: hood2, handMat: skin, len: 0.48 });
+
+  // 왼손 — 홀로그램 노트북
+  const lapArm = arms.find((a) => a.side < 0);
+  const laptop = new THREE.Group();
+  laptop.position.set(0, -0.46, 0.16);
+  laptop.rotation.set(-0.5, 0, 0);
+  lapArm.pivot.add(laptop);
+  add(laptop, G.box, hood2, [0, 0, 0], [0.4, 0.03, 0.28], null, false);
+  const screen = add(laptop, G.plane, holo, [0, 0.19, -0.13], [0.4, 0.3, 1], [0.25, 0, 0], false);
+  screen.rotation.set(0.25, 0, 0);
+  for (let i = 0; i < 3; i++) {
+    add(laptop, G.box, neon, [0, 0.18 - i * 0.06, -0.12], [0.28, 0.02, 0.01], null, false);
+  }
+
+  // 오른손 네온 코드 지팡이(대형 키보드) — 코드 줄기
+  const hand = arms.find((a) => a.side > 0);
+  hand.sword = true;
+  add(hand.pivot, G.box, hood2, [0, -0.56, 0.14], [0.16, 0.4, 0.06], null, false);
+  for (let i = 0; i < 4; i++) {
+    add(hand.pivot, G.box, neon, [0, -0.44 - i * 0.09, 0.18], [0.12, 0.02, 0.01], null, false);
+  }
+
+  // 등 뒤에 떠다니는 네온 코드 큐브 4개
+  rig.floaters = [];
+  for (let i = 0; i < 4; i++) {
+    const c = new THREE.Group();
+    const a = (i / 4) * Math.PI * 2;
+    c.position.set(Math.cos(a) * 0.62, 0.3 + (i % 2) * 0.34, Math.sin(a) * 0.5 - 0.18);
+    body.add(c);
+    add(c, G.box, neon, [0, 0, 0], [0.13, 0.13, 0.13], null, false);
+    add(c, G.sphereLow, holo, [0, 0, 0], [0.2, 0.2, 0.2], null, false);
+    rig.floaters.push({ node: c, baseY: c.position.y, phase: i * 1.5 });
+  }
+  // 어깨의 코드 줄기 (스크롤되는 명령 창 느낌)
+  add(body, G.box, neon, [-0.3, 0.36, -0.2], [0.1, 0.28, 0.02], [0.3, 0, 0], false);
+  add(body, G.box, holo, [0.3, 0.34, -0.2], [0.1, 0.24, 0.02], [0.3, 0, 0], false);
+
+  rig.height = 2.05;
+  rig.upright = true;
+}
+
+/* 🛡️ 탱크 — 국방색 장갑 차체 · 무한궤도 · 회전 포탑 · 긴 주포 */
+function buildTank(g, m, rig) {
+  const armor = mat(0x4a5340, { roughness: 0.72, metalness: 0.28 });
+  const armorDark = mat(0x22281c, { roughness: 0.82 });
+  const track = mat(0x1a1d18, { roughness: 0.95 });
+  const steel = mat(0x8f9a7a, { metalness: 0.5, roughness: 0.42 });
+  const warn = mat(0xd8a03a, { roughness: 0.6 });
+  rig.matList.push(armor, armorDark, track, steel, warn);
+
+  const body = new THREE.Group();
+  body.position.y = 0.72;
+  g.add(body); rig.body = body; rig.bodyY = 0.72;
+  rig.legs = [];
+
+  // 무한궤도 — 양옆 caterpillar (바닥에 닿는다)
+  for (const side of [-1, 1]) {
+    add(body, G.box, track, [side * 0.62, -0.3, 0], [0.36, 0.84, 1.7]);
+    add(body, G.box, armorDark, [side * 0.62, 0.02, 0], [0.4, 0.12, 1.72], null, false);
+    // 궤도 바퀴 4개 + 앞뒤 구동륜
+    for (let i = 0; i < 4; i++) {
+      add(body, G.cyl, armorDark, [side * 0.62, -0.34, -0.6 + i * 0.4], [0.19, 0.38, 0.19], [0, 0, Math.PI / 2], false);
+    }
+    add(body, G.cyl, warn, [side * 0.62, -0.3, 0.72], [0.16, 0.4, 0.16], [0, 0, Math.PI / 2], false);
+    add(body, G.cyl, warn, [side * 0.62, -0.3, -0.72], [0.16, 0.4, 0.16], [0, 0, Math.PI / 2], false);
+  }
+
+  // 차체 — 앞쪽 경사 장갑
+  add(body, G.box, armor, [0, 0.06, 0], [1.02, 0.42, 1.5]);
+  add(body, G.box, armor, [0, 0.0, 0.72], [0.96, 0.34, 0.3], [0.55, 0, 0], false);
+  add(body, G.box, armorDark, [0, 0.14, -0.62], [0.9, 0.2, 0.26], [0.3, 0, 0], false);
+  // 차체 위 미끄럼 방지 격자 · 공구함
+  for (let i = 0; i < 3; i++) add(body, G.box, armorDark, [0, 0.28, 0.34 - i * 0.2], [0.6, 0.03, 0.05], null, false);
+  add(body, G.box, armorDark, [-0.72, 0.16, -0.2], [0.16, 0.22, 0.5], null, false);
+
+  // 회전 포탑 (rig.barrel — main.js 가 목표를 향해 돌린다)
+  const turret = new THREE.Group();
+  turret.position.set(0, 0.3, -0.04);
+  body.add(turret); rig.barrel = turret;
+  turret.userData.baseZ = turret.position.z;
+  add(turret, G.cylLow, armor, [0, 0.06, 0], [0.52, 0.26, 0.62]);
+  add(turret, G.sphereLow, armor, [0, 0.12, -0.02], [0.48, 0.26, 0.56]);
+  // 긴 주포 + 포구 제퇴기
+  add(turret, G.cyl, steel, [0, 0.1, 0.86], [0.075, 1.55, 0.075], [Math.PI / 2, 0, 0]);
+  add(turret, G.cylLow, armorDark, [0, 0.1, 1.5], [0.13, 0.24, 0.13], [Math.PI / 2, 0, 0], false);
+  add(turret, G.cylLow, armorDark, [0, 0.1, 1.2], [0.11, 0.14, 0.11], [Math.PI / 2, 0, 0], false);
+  // 해치 · 기총 · 안테나
+  add(turret, G.cylLow, armorDark, [0, 0.3, -0.12], [0.17, 0.06, 0.17], null, false);
+  add(turret, G.box, steel, [-0.2, 0.34, 0.2], [0.1, 0.1, 0.34], null, false);
+  add(turret, G.cyl, steel, [-0.3, 0.62, -0.26], [0.012, 0.62, 0.012], null, false);
+  // 표식 — 노란 삼각
+  add(body, G.coneLow, warn, [0.3, 0.05, 0.55], [0.12, 0.02, 0.12], [Math.PI / 2, 0, 0], false);
+
+  rig.height = 1.9;
+}
+
+/* 🚙 전차 — 바퀴 4개 군용 전술 차량 + 지붕 기관총(따발총) 포탑 */
+function buildGunTruck(g, m, rig) {
+  const paint = mat(0x5f6b3f, { roughness: 0.74, metalness: 0.2 });
+  const paintDark = mat(0x2b3320, { roughness: 0.84 });
+  const tire = mat(0x14150f, { roughness: 0.96 });
+  const steel = mat(0x8f9a7a, { metalness: 0.55, roughness: 0.42 });
+  const canvas = mat(0x7a8658, { roughness: 0.92 });
+  rig.matList.push(paint, paintDark, tire, steel, canvas);
+
+  const body = new THREE.Group();
+  body.position.y = 0.72;
+  g.add(body); rig.body = body; rig.bodyY = 0.72;
+  rig.legs = [];
+
+  // 바퀴 4개 — 차체 밑에 붙어 바닥에 닿는다
+  rig.wheels = [];
+  for (const side of [-1, 1]) {
+    for (const z of [0.52, -0.52]) {
+      const w = add(body, G.cyl, tire, [side * 0.58, -0.46, z], [0.27, 0.22, 0.27], [0, 0, Math.PI / 2]);
+      add(body, G.cyl, steel, [side * 0.585, -0.46, z], [0.13, 0.24, 0.13], [0, 0, Math.PI / 2], false);
+      rig.wheels.push(w);
+    }
+    // 흙받이
+    add(body, G.box, paintDark, [side * 0.58, -0.22, 0.52], [0.3, 0.1, 0.5], null, false);
+    add(body, G.box, paintDark, [side * 0.58, -0.22, -0.52], [0.3, 0.1, 0.5], null, false);
+  }
+
+  // 차체 · 후드 · 범퍼 · 운전석
+  add(body, G.box, paint, [0, 0.0, 0], [0.96, 0.32, 1.5]);
+  add(body, G.box, paint, [0, 0.16, 0.56], [0.86, 0.24, 0.46], [0.12, 0, 0], false);
+  add(body, G.box, paintDark, [0, 0.04, 0.78], [0.9, 0.18, 0.14], null, false);
+  add(body, G.box, steel, [0, -0.04, 0.86], [0.8, 0.08, 0.08], null, false);
+  // 앞유리 + 운전자
+  add(body, G.box, paintDark, [0, 0.34, 0.28], [0.62, 0.26, 0.06], [0.16, 0, 0], false);
+  add(body, G.box, steel, [0, 0.36, 0.3], [0.54, 0.18, 0.03], [0.16, 0, 0], false);
+  // 뒤 적재함 + 방수포
+  const cover = new THREE.Group();
+  cover.position.set(0, 0.28, -0.42);
+  body.add(cover);
+  add(cover, G.box, canvas, [0, 0, 0], [0.82, 0.26, 0.64]);
+  add(cover, G.box, paintDark, [0, -0.1, 0.32], [0.84, 0.14, 0.06], null, false);
+  for (let i = 0; i < 3; i++) add(cover, G.cyl, paintDark, [-0.3 + i * 0.3, 0.14, 0], [0.03, 0.1, 0.03], null, false);
+
+  // 지붕 기관총 포탑 (rig.barrel — 목표를 따라 돈다)
+  const mount = new THREE.Group();
+  mount.position.set(0, 0.5, -0.34);
+  body.add(mount); rig.barrel = mount;
+  mount.userData.baseZ = mount.position.z;
+  add(mount, G.cyl, paintDark, [0, -0.14, 0], [0.09, 0.32, 0.09]);
+  add(mount, G.box, paintDark, [0, 0.04, 0], [0.16, 0.16, 0.2]);
+  add(mount, G.box, steel, [0, 0.12, 0.06], [0.18, 0.14, 0.3], null, false);
+  // 총열 두 개 + 탄띠 상자 + 방열판
+  add(mount, G.cyl, steel, [0.05, 0.12, 0.44], [0.04, 0.62, 0.04], [Math.PI / 2, 0, 0]);
+  add(mount, G.cylLow, paintDark, [0.05, 0.12, 0.72], [0.06, 0.12, 0.06], [Math.PI / 2, 0, 0], false);
+  add(mount, G.box, paintDark, [-0.12, 0.06, 0.1], [0.12, 0.14, 0.18], null, false);
+  add(mount, G.box, steel, [0.05, 0.2, 0.3], [0.06, 0.04, 0.3], null, false);
+  // 방패판
+  add(mount, G.box, paint, [0, 0.1, 0.24], [0.34, 0.02, 0.22], [0.5, 0, 0], false);
+
+  // 예비 바퀴 · 연료통
+  add(body, G.cyl, tire, [0, 0.1, -0.86], [0.22, 0.14, 0.22], [Math.PI / 2, 0, 0], false);
+  add(body, G.cyl, paintDark, [0.46, 0.02, -0.6], [0.1, 0.3, 0.1], null, false);
+
+  rig.height = 1.75;
+}
+
+/* 🎯 스나이퍼 — 위장 망토(길리 슈트) · 후드 · 스코프 달린 긴 저격소총 */
+function buildSniper(g, m, rig) {
+  const ghillie = mat(0x4a5a3a, { roughness: 0.95 });
+  const ghillie2 = mat(0x36452c, { roughness: 0.95 });
+  const strap = mat(0x2a2018, { roughness: 0.8 });
+  const steel = mat(0x3a4048, { metalness: 0.6, roughness: 0.4 });
+  const lens = new THREE.MeshBasicMaterial({ color: 0x9fe8ff });
+  const skin = mat(0x8a6b4a, { roughness: 0.88 });
+  rig.matList.push(ghillie, ghillie2, strap, steel, skin);
+
+  const { body, head } = warriorBase(g, m, rig, {
+    y: 0.98, legMat: ghillie2, bootMat: strap, torsoMat: ghillie,
+    torso: [0.48, 0.6, 0.38], torsoY: 0.12, headMat: skin, legW: 0.19,
+  });
+
+  // 길리 슈트 — 온몸에 붙은 천 조각 (어깨·가슴·허리)
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    add(body, G.box, i % 2 ? ghillie2 : ghillie,
+      [Math.cos(a) * 0.26, 0.06 + Math.sin(a * 2) * 0.18, Math.sin(a) * 0.2],
+      [0.16, 0.22, 0.05], [Math.sin(a) * 0.3, a, 0], false);
+  }
+  add(body, G.box, strap, [0, 0.14, 0.19], [0.42, 0.08, 0.06], [0, 0, 0.5], false);
+  add(body, G.box, strap, [0, -0.16, 0.02], [0.52, 0.1, 0.4]);
+
+  // 후드 + 얼굴 가리는 길리 천 + 눈
+  add(head, G.sphere, skin, [0, 0.02, 0.02], [0.19, 0.19, 0.18]);
+  add(head, G.coneLow, ghillie, [0, 0.2, -0.04], [0.28, 0.4, 0.28], [0.16, 0, 0]);
+  add(head, G.box, ghillie2, [0, -0.08, 0.1], [0.3, 0.18, 0.14], null, false);
+  add(head, G.box, ghillie, [0, 0.06, 0.18], [0.32, 0.09, 0.05], null, false);
+  add(head, G.sphereLow, m.dark, [0.07, 0.06, 0.2], [0.025, 0.02, 0.015], null, false);
+  add(head, G.sphereLow, m.dark, [-0.07, 0.06, 0.2], [0.025, 0.02, 0.015], null, false);
+  for (let i = 0; i < 5; i++) {
+    add(head, G.box, i % 2 ? ghillie2 : ghillie, [0, 0.34 - i * 0.05, -0.1 - i * 0.02], [0.1, 0.16, 0.03], [0.2 + i * 0.1, i, 0], false);
+  }
+
+  const arms = warriorArms(body, rig, { sleeve: ghillie, padMat: ghillie2, handMat: strap, len: 0.48 });
+
+  // 양손으로 든 긴 저격소총 — 개머리판 · 총몸 · 스코프 · 총열 · 소염기
+  const rifleArm = arms.find((a) => a.side > 0);
+  rifleArm.sword = true;
+  const rifle = new THREE.Group();
+  rifle.position.set(0, -0.46, 0.22);
+  rifle.rotation.set(-1.42, 0, 0);
+  rifleArm.pivot.add(rifle);
+  add(rifle, G.box, strap, [0, 0, -0.28], [0.1, 0.16, 0.42]);
+  add(rifle, G.box, steel, [0, 0, 0.12], [0.09, 0.12, 0.5]);
+  add(rifle, G.cyl, steel, [0, 0.01, 0.62], [0.032, 0.8, 0.032], [Math.PI / 2, 0, 0]);
+  add(rifle, G.cylLow, steel, [0, 0.01, 1.02], [0.05, 0.14, 0.05], [Math.PI / 2, 0, 0], false);
+  // 스코프
+  add(rifle, G.cyl, steel, [0, 0.11, 0.1], [0.045, 0.34, 0.045], [Math.PI / 2, 0, 0], false);
+  add(rifle, G.cyl, lens, [0, 0.11, 0.28], [0.04, 0.02, 0.04], [Math.PI / 2, 0, 0], false);
+  add(rifle, G.box, strap, [0, -0.08, 0.0], [0.05, 0.14, 0.2], null, false);
+  // 양각대
+  for (const s of [-1, 1]) add(rifle, G.cyl, steel, [s * 0.06, -0.1, 0.66], [0.012, 0.24, 0.012], [0, 0, s * 0.35], false);
+  // 왼손 받침
+  const off = arms.find((a) => a.side < 0);
+  add(off.pivot, G.box, ghillie2, [0, -0.55, 0.2], [0.08, 0.1, 0.16], [0.4, 0, 0], false);
+
+  rig.height = 1.95;
+  rig.upright = true;
+}
+
 const BUILDERS = {
   lion: buildLion, tiger: buildTiger, elephant: buildElephant, bear: buildBear,
   wolf: buildWolf, eagle: buildEagle, crocodile: buildCrocodile, rhino: buildRhino,
@@ -3392,6 +3972,8 @@ const BUILDERS = {
   mammoth: buildMammoth, hydra: buildHydra, king_kong: buildKingKong, hero: buildHero,
   knight: buildKnight, last_knight: buildLastKnight, archer: buildArcher, ninja: buildNinja,
   samurai: buildSamurai, cowboy: buildCowboy, soldier: buildSoldier, gunslinger: buildGunslinger,
+  healer: buildHealer, sniper: buildSniper, gun_truck: buildGunTruck, tank: buildTank,
+  monster_crab: buildMonsterCrab, mutant_mantis: buildMutantMantis, admin: buildAdmin, hacker: buildHacker,
   landmine: buildLandmine, turret: buildTurret, tesla_coil: buildTeslaCoil,
   healing_totem: buildHealingTotem, spike_barricade: buildSpikeBarricade,
 };
@@ -3415,6 +3997,8 @@ export const ATTACK_STYLE = {
   mammoth: 'gore', hydra: 'bite', king_kong: 'smash', hero: 'claw',
   knight: 'slash', last_knight: 'smash', archer: 'shoot', ninja: 'slash',
   samurai: 'slash', cowboy: 'shoot', soldier: 'shoot', gunslinger: 'shoot',
+  healer: 'shoot', sniper: 'shoot', gun_truck: 'cannon', tank: 'cannon',
+  monster_crab: 'smash', mutant_mantis: 'slash', admin: 'slash', hacker: 'shoot',
 };
 
 /* ─────────────────── 대량 난전용 초간단 모델 (드로우 콜 절약) ─────────────────── */
@@ -3685,6 +4269,30 @@ export function animateRig(rig, s) {
     rig.auraRing.rotation.z += dt * 0.7;
     rig.auraRing.material.opacity = 0.18 + Math.sin(rig.t * 2.1) * 0.05 + sk * 0.22;
   }
+  // 💻 해커 — 주변을 떠도는 네온 코드 큐브
+  if (rig.floaters) {
+    for (const f of rig.floaters) {
+      f.node.position.y = f.baseY + Math.sin(rig.t * 1.7 + f.phase) * 0.07;
+      f.node.rotation.y += dt * 0.85;
+      f.node.rotation.x += dt * 0.35;
+    }
+  }
+  // 👑 운영자 — 머리 위 ADMIN 홀로그램 링이 돌고 깜박인다
+  if (rig.adminRing) {
+    rig.adminRing.rotation.z += dt * 1.1;
+    rig.adminRing.material.opacity = 0.4 + Math.sin(rig.t * 2.6) * 0.14 + sk * 0.3;
+  }
+  if (rig.adminRing2) {
+    rig.adminRing2.rotation.z -= dt * 1.6;
+    rig.adminRing2.material.opacity = 0.32 + Math.sin(rig.t * 3.1 + 1.2) * 0.12 + sk * 0.3;
+  }
+  // 🦀 꼬물크랩 — 눈자루가 좌우로 흔들린다
+  if (rig.eyeStalks) {
+    rig.eyeStalks.forEach((s, i) => {
+      s.rotation.z = (i ? -1 : 1) * (0.18 + Math.sin(rig.t * 1.4 + i * 1.7) * 0.07);
+      s.rotation.x = -0.32 + Math.sin(rig.t * 1.1 + i) * 0.05 + sk * 0.2;
+    });
+  }
   // 🕊️ 비둘기의 신 — 공중 부양 호흡 + 후광 맥동
   if (rig.hover && body) {
     body.position.y += 0.13 + Math.sin(rig.t * 1.05) * 0.06;
@@ -3802,7 +4410,25 @@ export function animateRig(rig, s) {
       if (swordArm) swordArm.pivot.rotation.x -= rig.recoil * 0.18;
       if (body) body.rotation.x = -0.05 * wind + 0.16 * hit;
       if (rig.head) rig.head.rotation.x = 0.08 * wind - 0.1 * hit;
+    } else if (style === 'cannon') {
+      // 차량 — 발사 순간 차체가 뒤로 젖히고 포탑/포신이 반동한다
+      if (body) {
+        body.rotation.x = wind * 0.14 - hit * 0.24;
+        body.position.z = -hit * 0.14;
+      }
+      if (rig.barrel) {
+        const bz = rig.barrel.userData.baseZ == null ? rig.barrel.position.z : rig.barrel.userData.baseZ;
+        rig.barrel.position.z = bz - hit * 0.22;
+        rig.barrel.rotation.x = -wind * 0.06 - hit * 0.1;
+      }
+      if (rig.head) rig.head.rotation.x = 0.08 * wind - 0.1 * hit;
     }
+  }
+
+  // 차량 포탑 반동은 발사 모션이 끝나면 원래 자리로 돌아온다
+  if (rig.style === 'cannon' && rig.barrel && rig.barrel.userData.baseZ != null && rig.attackHold <= 0) {
+    rig.barrel.position.z = rig.barrel.userData.baseZ;
+    rig.barrel.rotation.x = 0;
   }
 
   // 피격/스킬 발광 (큰 유닛은 발광을 줄여 본래 색이 살아 있게)

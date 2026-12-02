@@ -97,13 +97,24 @@ export class Effects {
     this.rocketMat = new THREE.MeshStandardMaterial({ color: 0x55606e, flatShading: true, roughness: 0.5, emissive: 0x662200, emissiveIntensity: 0.6 });
 
     /* ── 화살 · 수류탄 ── */
-    this.arrowGeo = new THREE.CylinderGeometry(0.035, 0.045, 0.86, 5);
-    this.arrowMat = new THREE.MeshStandardMaterial({ color: 0x8a6a44, flatShading: true, roughness: 0.7 });
+    this.arrowGeo = new THREE.CylinderGeometry(0.035, 0.045, 0.86, 5);    this.arrowMat = new THREE.MeshStandardMaterial({ color: 0x8a6a44, flatShading: true, roughness: 0.7 });
     this.arrowHeadGeo = new THREE.ConeGeometry(0.07, 0.2, 5);
     this.arrowHeadMat = new THREE.MeshStandardMaterial({ color: 0xd8e0c0, flatShading: true, roughness: 0.4, metalness: 0.4 });
     this.grenadeGeo = new THREE.SphereGeometry(0.2, 9, 7);
     this.grenadeMat = new THREE.MeshStandardMaterial({
       color: 0x5a6e3a, flatShading: true, roughness: 0.55, metalness: 0.15, emissive: 0x1a2600, emissiveIntensity: 0.35,
+    });
+
+    /* ── 신규 8종 — 빛탄 · 홀로그램탄 · 코드 큐브 · 포탄 ── */
+    this.lightGeo = new THREE.SphereGeometry(0.15, 8, 6);
+    this.lightMat = new THREE.MeshBasicMaterial({ color: 0xfff2a8 });
+    this.holoGeo = new THREE.BoxGeometry(0.14, 0.14, 0.26);
+    this.holoMat = new THREE.MeshBasicMaterial({ color: 0xffd24a });
+    this.codeGeo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+    this.codeMat = new THREE.MeshBasicMaterial({ color: 0x6bff9a });
+    this.shellGeo = new THREE.SphereGeometry(0.17, 8, 6);
+    this.shellMat = new THREE.MeshStandardMaterial({
+      color: 0xffa040, flatShading: true, roughness: 0.5, emissive: 0x662200, emissiveIntensity: 0.85,
     });
 
     // ── 레이저 빔 풀
@@ -797,6 +808,130 @@ export class Effects {
     this.dust(x, z, 10, 0xb8b8a8);
   }
 
+  /* ───────── 신규 8종 스킬 연출 ───────── */
+
+  // 💚 힐러 — 치유의 파동: 초록 파동이 퍼지고 빛 입자가 솟는다
+  healWave(x, z, r = 6.6) {
+    this.ring(x, z, 0.5, r * 1.02, 0x9bff9a, 0.55);
+    this.ring(x, z, 0.3, r * 0.58, 0xe8ffe0, 0.45);
+    this.flash(x, 1.5, z, 1.4, 0x9bff9a, 0.3);
+    this.burst(x, 1.2, z, 0xbfffb0, 24, 4.6, { grav: -3 });
+    this.dust(x, z, 10, 0xd8ffd0);
+  }
+
+  // 💚 힐러 — 회복할 대상이 없을 때 남은 빛이 터지는 성광
+  holyNova(x, z, r = 6.6) {
+    this.ring(x, z, 0.6, r * 1.05, 0xfff2a8, 0.5);
+    this.bigBeam(x, 0.2, z, x, 9, z, 0xfff2a8, 0.5, 0.55, 0.4);
+    this.flash(x, 1.6, z, 1.8, 0xfff6c8, 0.32);
+    this.burst(x, 1.2, z, 0xfff2a8, 22, 6.2);
+  }
+
+  // 🦀 꼼물크랩 — 거대 집게 분쇄: 전방에 부채꼴 충격 + 튀는 갑각 파편
+  crabCrush(x, z, ang = 0, r = 5.0) {
+    this.ring(x, z, 0.6, r * 1.02, 0xffb04a, 0.42);
+    this.dust(x, z, 24, 0xd8a08a);
+    this.burst(x + Math.sin(ang) * r * 0.5, 1.0, z + Math.cos(ang) * r * 0.5, 0xff7a5a, 22, 7);
+    this.slash(x + Math.sin(ang) * r * 0.45, 1.3, z + Math.cos(ang) * r * 0.45, ang, 3.2, 0xffd0a0);
+    this.text(x, 3.0, z, '집게 분쇄!', { color: '#ffb04a', size: 0.8, life: 0.9 });
+  }
+
+  // 방어 파쇄 — 갑옷이 부서지는 빨간 파편
+  armorBreak(x, z) {
+    this.burst(x, 1.2, z, 0xff8a5a, 8, 3.4);
+    this.text(x, 2.4, z, '방어 파쇄', { color: '#ff9a6a', size: 0.62, life: 0.7 });
+  }
+
+  // 🦗 돌연변이 사마귀 — 연속 낫 베기 (보랏빛 초록 잔상)
+  mantisFlurry(x, z, ang = 0, count = 4) {
+    for (let i = 0; i < count; i++) {
+      const d = 1.2 + i * 0.8;
+      this.slash(x + Math.sin(ang) * d, 1.1 + (i % 2) * 0.35, z + Math.cos(ang) * d,
+        ang + (i % 2 ? 0.7 : -0.7), 1.8, i % 2 ? 0xc06bff : 0xb6ffa8);
+    }
+    this.burst(x, 1.1, z, 0xa8ff8a, 16, 5.2);
+    this.flash(x, 1.3, z, 1.2, 0xc06bff, 0.24);
+    this.text(x, 3.0, z, `돌연변이 난무 ×${count}`, { color: '#c6ff9a', size: 0.7, life: 0.9 });
+  }
+
+  // 👑 운영자 — 강제 제재: 하늘에서 금빛 번개 기둥이 떨어진다
+  adminBan(x, z, r = 6.4) {
+    this.bigBeam(x, 11, z, x, 0.2, z, 0xffe066, 0.42, 0.85, 0.36);
+    this.bigBeam(x, 11, z, x, 0.2, z, 0xffffff, 0.16, 0.9, 0.26);
+    this.flash(x, 1.2, z, 2.0, 0xffe066, 0.3);
+    this.ring(x, z, 0.7, r * 1.02, 0xffd24a, 0.5);
+    this.burst(x, 0.9, z, 0xffe89a, 26, 7);
+    this.dust(x, z, 20, 0xd8cba0);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      this.slash(x + Math.cos(a) * r * 0.4, 1.6, z + Math.sin(a) * r * 0.4, a, 1.4, 0xffe066);
+    }
+    this.text(x, 3.6, z, '강제 제재', { color: '#ffe066', size: 0.86, life: 1.0 });
+  }
+
+  // 👑 운영자 — 시스템 버프: 금빛 코드가 감기는 강화 파동
+  adminBuff(x, z, r = 8) {
+    this.ring(x, z, 0.5, r * 0.95, 0xffd24a, 0.55);
+    this.ring(x, z, 0.3, r * 0.5, 0xfff2b0, 0.4);
+    this.burst(x, 1.4, z, 0xffe89a, 18, 4.4, { grav: -2 });
+    this.text(x, 3.4, z, '시스템 버프', { color: '#ffe066', size: 0.78, life: 1.0 });
+  }
+
+  // 👑 운영자 — 데이터 삭제: 금빛 홀로그램 광선이 대상까지 뚫는다
+  adminDelete(x, z, ang = 0, len = 22) {
+    const ex = x + Math.sin(ang) * len;
+    const ez = z + Math.cos(ang) * len;
+    this.bigBeam(x + Math.sin(ang) * 0.8, 1.5, z + Math.cos(ang) * 0.8, ex, 1.3, ez, 0xffd24a, 0.26, 0.85, 0.3);
+    this.bigBeam(x + Math.sin(ang) * 0.8, 1.5, z + Math.cos(ang) * 0.8, ex, 1.3, ez, 0xffffff, 0.1, 0.95, 0.22);
+    this.flash(x + Math.sin(ang) * 0.8, 1.6, z + Math.cos(ang) * 0.8, 1.1, 0xffe066, 0.24);
+    this.burst(ex, 1.2, ez, 0xffd24a, 18, 6);
+    this.ring(ex, ez, 0.5, 2.2, 0xffd24a, 0.36);
+  }
+
+  // 💻 해커 — 시스템 해킹: 초록 코드 탄이 사방으로 튀며 둔화 장판
+  systemHack(x, z, ang = 0, count = 10) {
+    this.flash(x, 1.6, z, 1.1, 0x6bff9a, 0.24);
+    this.ring(x, z, 0.4, 2.4, 0x4dff88, 0.34);
+    for (let i = 0; i < count; i++) {
+      const a = ang + (i / count - 0.5) * 0.9;
+      this.burst(x + Math.sin(a) * 0.8, 1.5, z + Math.cos(a) * 0.8, 0x6bff9a, 3, 4.2);
+    }
+    this.text(x, 3.4, z, '시스템 해킹!', { color: '#6bff9a', size: 0.8, life: 1.0 });
+  }
+
+  // 🛡️ 탱크 — 주포 발사: 총구 화염 + 포신 반동 연기
+  tankFire(x, z, ang = 0) {
+    const mx = x + Math.sin(ang) * 1.6;
+    const mz = z + Math.cos(ang) * 1.6;
+    this.flash(mx, 1.6, mz, 1.5, 0xffc060, 0.2);
+    this.burst(mx, 1.6, mz, 0xffb050, 20, 6.5);
+    this.ring(mx, mz, 0.3, 2.2, 0xffa040, 0.26);
+    this.dust(x, z, 10, 0xcfc0a0);
+    this.text(x, 3.6, z, '철갑 고폭탄!', { color: '#ffb04a', size: 0.8, life: 1.0 });
+  }
+
+  // 🚙 전차 — 따발총 난사: 총구 화염이 연달아 터진다
+  gatlingStorm(x, z, ang = 0, count = 14) {
+    const mx = x + Math.sin(ang) * 0.9;
+    const mz = z + Math.cos(ang) * 0.9;
+    for (let i = 0; i < Math.min(count, 10); i++) {
+      this.burst(mx, 1.6 + (i % 3) * 0.06, mz, i % 2 ? 0xfff0b0 : 0xffb060, 3, 4.2);
+    }
+    this.flash(mx, 1.6, mz, 1.0, 0xffe08a, 0.2);
+    this.ring(mx, mz, 0.25, 1.5, 0xffe08a, 0.22);
+    this.text(x, 3.2, z, `따발총 난사 ×${count}`, { color: '#ffe08a', size: 0.72, life: 0.9 });
+  }
+
+  // 🎯 스나이퍼 — 정밀 저격: 초장거리 직선 탄괴 + 착탄 섬광
+  sniperShot(x, z, x2, z2) {
+    this.beam(x, 1.55, z, x2, 1.35, z2, 0xdfefff, 0.3);
+    this.flash(x, 1.6, z, 0.8, 0xdfefff, 0.18);
+    this.flash(x2, 1.4, z2, 1.5, 0xffffff, 0.24);
+    this.burst(x2, 1.3, z2, 0xe8f4ff, 18, 6.4);
+    this.ring(x2, z2, 0.4, 2.4, 0xdfefff, 0.34);
+    this.text(x2, 3.0, z2, '정밀 저격!', { color: '#dfefff', size: 0.8, life: 0.95 });
+  }
+
   /* ───────── 피해 숫자 ───────── */
   text(x, y, z, text, { color = '#ffffff', size = 1.0, crit = false, life = 0.95 } = {}) {
     const slot = this.numbers[this.numberIdx];
@@ -924,7 +1059,15 @@ export class Effects {
                   ? this.makeArrowMesh()
                   : kind === 'grenade'
                     ? new THREE.Mesh(this.grenadeGeo, this.grenadeMat)
-                    : new THREE.Mesh(this.projGeo, this.projMat);
+                    : kind === 'light'
+                      ? new THREE.Mesh(this.lightGeo, this.lightMat)
+                      : kind === 'holo'
+                        ? new THREE.Mesh(this.holoGeo, this.holoMat)
+                        : kind === 'code'
+                          ? new THREE.Mesh(this.codeGeo, this.codeMat)
+                          : kind === 'shell'
+                            ? new THREE.Mesh(this.shellGeo, this.shellMat)
+                            : new THREE.Mesh(this.projGeo, this.projMat);
         mesh.castShadow = false;
         this.group.add(mesh);
         this.projectileMeshes.set(p.pid, mesh);

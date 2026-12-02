@@ -990,6 +990,9 @@ const SK_COLORS = {
   fireNova: 0xff7a2a, tidalCrush: 0x4fd3ff, vineGrasp: 0x8dff7a, chainStorm: 0xffe85a, frostStorm: 0xbdf2ff,
   shieldCharge: 0xc8d8ff, lastGreatsword: 0xffc23a, arrowVolley: 0xd8e8a0, shadowSlash: 0xc8a0ff,
   iaiSlash: 0xdff2ff, sixShooter: 0xffd98a, grenadeToss: 0x9ecf7a, dualFanFire: 0xffe08a,
+  healWave: 0x9bff9a, crabCrush: 0xffb04a, mutantFlurry: 0xc6ff9a,
+  adminCmd: 0xffd24a, systemHack: 0x6bff9a, armorShell: 0xffa040,
+  gatlingStorm: 0xfff0b0, precisionShot: 0xdfefff,
 };
 
 function handleEvent(ev) {
@@ -1317,8 +1320,79 @@ function handleEvent(ev) {
       sfx.grenade();
       break;
     }
-    case 'dashStart': sfx.whoosh(); break;
-    case 'dashHit': effects.burst(ev.x, 1.0, ev.z, 0xffe0a0, 10, 4); break;
+    /* ── 신규 8종 (힐러·크랩·사마귀·운영자·해커·탱크·전차·스나이퍼) ── */
+    case 'healWave': {
+      effects.healWave(ev.x, ev.z, ev.r || 6.6);
+      sfx.healWave();
+      if (target) triggerSkill(target.rig);
+      break;
+    }
+    case 'holyNova': {
+      effects.holyNova(ev.x, ev.z, ev.r || 6.6);
+      sfx.healWave();
+      stage.shake = Math.max(stage.shake, 0.26);
+      break;
+    }
+    case 'crabCrush': {
+      effects.crabCrush(ev.x, ev.z, ev.ang || 0, ev.r || 5);
+      sfx.crabCrush();
+      stage.shake = Math.max(stage.shake, 0.5);
+      break;
+    }
+    case 'armorBreak': {
+      effects.armorBreak(ev.x, ev.z);
+      break;
+    }
+    case 'mantisFlurry': {
+      effects.mantisFlurry(ev.x, ev.z, ev.ang || 0, ev.count || 4);
+      sfx.mantis();
+      stage.shake = Math.max(stage.shake, 0.22);
+      break;
+    }
+    case 'adminBan': {
+      effects.adminBan(ev.x, ev.z, ev.r || 6.4);
+      sfx.adminBan();
+      stage.shake = Math.max(stage.shake, 0.55);
+      break;
+    }
+    case 'adminBuff': {
+      effects.adminBuff(ev.x, ev.z, ev.r || 8);
+      sfx.adminBuff();
+      break;
+    }
+    case 'adminDelete': {
+      effects.adminDelete(ev.x, ev.z, ev.ang || 0, ev.len || 22);
+      sfx.adminDelete();
+      stage.shake = Math.max(stage.shake, 0.3);
+      break;
+    }
+    case 'systemHack': {
+      effects.systemHack(ev.x, ev.z, ev.ang || 0, ev.count || 10);
+      sfx.hack();
+      stage.shake = Math.max(stage.shake, 0.18);
+      break;
+    }
+    case 'tankFire': {
+      effects.tankFire(ev.x, ev.z, ev.ang || 0);
+      sfx.tankCannon();
+      if (target) triggerShoot(target.rig);
+      stage.shake = Math.max(stage.shake, 0.42);
+      break;
+    }
+    case 'gatlingStorm': {
+      effects.gatlingStorm(ev.x, ev.z, ev.ang || 0, ev.count || 14);
+      sfx.gatling();
+      if (target) triggerShoot(target.rig);
+      break;
+    }
+    case 'sniperShot': {
+      effects.sniperShot(ev.x, ev.z, ev.x2 == null ? ev.x : ev.x2, ev.z2 == null ? ev.z : ev.z2);
+      sfx.sniper();
+      if (target) triggerShoot(target.rig);
+      stage.shake = Math.max(stage.shake, 0.2);
+      break;
+    }
+    case 'dashStart': sfx.whoosh(); break;    case 'dashHit': effects.burst(ev.x, 1.0, ev.z, 0xffe0a0, 10, 4); break;
     case 'takeoff': effects.ring(ev.x, ev.z, 0.6, 3, 0xcfeaff, 0.4); break;
     case 'diveLand': {
       effects.ring(ev.x, ev.z, 0.8, 4.2, 0xcfeaff, 0.5);

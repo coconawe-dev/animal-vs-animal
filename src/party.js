@@ -80,6 +80,19 @@ const EV_FIELDS = {
   iaiSlash: ['uid', 'x', 'z', 'ang', 'len'],
   volley: ['uid', 'x', 'z', 'y', 'kind', 'count', 'color'],
   grenadeThrow: ['uid', 'x', 'z', 'tx', 'tz'],
+  // 신규 8종 연출 (힐러·크랩·사마귀·운영자·해커·탱크·전차·스나이퍼)
+  healWave: ['uid', 'x', 'z', 'r'],
+  holyNova: ['uid', 'x', 'z', 'r'],
+  crabCrush: ['uid', 'x', 'z', 'ang', 'r'],
+  armorBreak: ['uid', 'x', 'z'],
+  mantisFlurry: ['uid', 'x', 'z', 'ang', 'count'],
+  adminBan: ['uid', 'x', 'z', 'r'],
+  adminBuff: ['uid', 'x', 'z', 'r'],
+  adminDelete: ['uid', 'x', 'z', 'ang', 'len'],
+  systemHack: ['uid', 'x', 'z', 'ang', 'count'],
+  tankFire: ['uid', 'x', 'z', 'ang'],
+  gatlingStorm: ['uid', 'x', 'z', 'ang', 'count'],
+  sniperShot: ['uid', 'x', 'z', 'x2', 'z2', 'ang'],
 };
 const EV_CODES = Object.keys(EV_FIELDS);
 const EV_INDEX = Object.fromEntries(EV_CODES.map((k, i) => [k, i]));

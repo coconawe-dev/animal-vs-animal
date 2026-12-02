@@ -412,8 +412,8 @@ check(CREATURE_BY_ID.titan.name === '거대 타이탄', '타이탄 데이터');
   check($('#cat-row [data-cat="warrior"]') !== null, '전사 카테고리 탭');
   $('#cat-row [data-cat="warrior"]').click();
   check(app.activeCat === 'warrior', '전사 탭 선택');
-  check($$('#unit-bar .ucard:not(.hide)').length === 7, '전사 탭에 카드 7장 (기사 카드 하나 + 6종)');
-  for (const id of ['knight_card', 'archer', 'ninja', 'samurai', 'cowboy', 'soldier', 'gunslinger']) {
+  check($$('#unit-bar .ucard:not(.hide)').length === 11, '전사 탭에 카드 11장 (기사 카드 하나 + 10종)');
+  for (const id of ['knight_card', 'archer', 'ninja', 'samurai', 'cowboy', 'soldier', 'gunslinger', 'healer', 'sniper', 'gun_truck', 'tank']) {
     check($(`.ucard[data-id="${id}"]`) !== null, `[${id}] 전사 카드`);
   }
   check($('.ucard[data-id="knight"]') === null, '기사·마지막 전투기사는 따로 카드를 만들지 않는다');

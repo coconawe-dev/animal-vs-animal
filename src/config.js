@@ -650,6 +650,62 @@ const MONSTER_LIST = [
     passive: '신성한 체력 · 넉백 저항 90% · 황금 후광',
     armor: 0.22, kbResist: 0.9,
   },
+  /* ── 🦀 괴물크랩 — 거대 붉은 갑각 · 비대칭 집게발 · 눈자루 · 여덟 다리 (코스트 9 갑각 탱커) ── */
+  {
+    id: 'monster_crab', name: '괴물크랩', short: '괴물크랩', emoji: '🦀', cat: 'monster', tier: 4, cost: 9, role: '갑각 탱커',
+    hp: 560, atk: 34, spd: 2.5, range: 3.4, atkInterval: 1.4,
+    colors: { main: 0xc0392b, dark: 0x5c1a12, accent: 0xffb04a, belly: 0xe8836a },
+    scale: 1.2, size: 1.5,
+    desc: '거대한 붉은 갑각과 비대칭으로 발달한 집게발, 솟은 눈자루 두 개와 여덟 개의 다관절 다리를 가진 괴물 게. 집게로 전방을 내리찍어 갑옷째 부순다.',
+    skill: { kind: 'crabCrush', name: '거대 집게 분쇄', icon: '🦀', cd: 7.0, range: 4.8, radius: 5.0, spread: 0.62, power: 1.8, stun: 0.8, knock: 22, armorDown: 0.2, armorDownTime: 5,
+      desc: '거대 집게를 내리쳐 전방 광역 피해 + 강한 넉백 + 방어 파쇄(방어력 감소)' },
+    passive: '방어력 30% · 넉백 저항 75% · 단단한 갑각',
+    armor: 0.3, kbResist: 0.75,
+  },
+  /* ── 🦗 돌연변이 사마귀 — 형광초록+보라 외골격 · 거대 낫 앞다리 · 반투명 날개 (코스트 8) ── */
+  {
+    id: 'mutant_mantis', name: '돌연변이 사마귀', short: '사마귀', emoji: '🦗', cat: 'monster', tier: 3, cost: 8, role: '암살 곤충',
+    hp: 330, atk: 30, spd: 5.2, range: 2.9, atkInterval: 0.66, evasion: 0.12,
+    colors: { main: 0x64ff5a, dark: 0x2b1a4a, accent: 0xc06bff, belly: 0x9bffb0 },
+    scale: 1.12, size: 1.15,
+    desc: '형광초록 외골격에 보랏빛 무늬가 번진 돌연변이 사마귀. 거대한 낫 앞다리와 반투명 날개로 순식간에 파고들어 베어댄다.',
+    skill: { kind: 'mutantFlurry', name: '돌연변이 난무', icon: '🦗', cd: 5.2, range: 9.0, minRange: 1.0, power: 1.5, strikes: 4, strikePower: 0.55, bleed: 4.0, bleedTime: 4, slow: 0.35, slowTime: 2.5, dash: 8,
+      desc: '도약 돌진 뒤 연속 낫 베기 — 출혈·중독과 둔화를 남긴다' },
+    passive: '빠른 공속·이속 · 회피 12%',
+    evasion: 0.12,
+  },
+  /* ── 💻 해커 — 검은 후드 · 네온 초록 바이저 · 떠다니는 코드 큐브 (코스트 15) ── */
+  {
+    id: 'hacker', name: '해커', short: '해커', emoji: '💻', cat: 'monster', tier: 4, cost: 15, role: '코드 폭격수',
+    hp: 470, atk: 43, spd: 4.2, range: 8.6, atkInterval: 0.82, ranged: true, evasion: 0.1,
+    attackProj: { kind: 'code', speed: 46, dmgMul: 0.8, knock: 0.8, color: 0x6bff9a },
+    colors: { main: 0x14161c, dark: 0x080a0e, accent: 0x4dff88, belly: 0x2a3040 },
+    scale: 1.08, size: 1.05,
+    desc: '검은 후드와 네온 초록 LED 바이저, 주변을 떠도는 코드 큐브를 거느린 해커. 코드탄과 디도스 폭격으로 적 시스템을 마비시킨다.',
+    skill: { kind: 'systemHack', name: '시스템 해킹', icon: '💻', cd: 5.0, range: 14, radius: 5.6, power: 0.5, count: 10, spread: 0.42, slow: 0.45, slowTime: 2.8, armorDown: 0.12, armorDownTime: 3,
+      desc: '다발 코드 투사체 폭격 + 감전 둔화·방어 약화(디버프)' },
+    passive: '회피 8% · 코드 폭격',
+    evasion: 0.08,
+  },
+  /* ── 👑 운영자 — 금색 왕관 · ADMIN 홀로그램 링 · 검정+금빛 코트 (코스트 15) ── */
+  {
+    id: 'admin', name: '운영자', short: '운영자', emoji: '👑', cat: 'monster', tier: 4, cost: 15, role: '시스템 관리자',
+    hp: 470, atk: 40, spd: 3.6, range: 5.6, atkInterval: 0.95, ranged: true, evasion: 0.06,
+    attackProj: { kind: 'holo', speed: 42, dmgMul: 0.95, knock: 1.4, color: 0xffd24a },
+    colors: { main: 0x1a1c24, dark: 0x0a0b10, accent: 0xffc23a, belly: 0x3a3d4a },
+    scale: 1.15, size: 1.2,
+    desc: '금빛 왕관과 머리 위 ADMIN 홀로그램 링, 검정에 금빛을 두른 코트를 갖춘 운영자. 관리자 권한 지팡이로 서버를 직접 건드린다.',
+    skill: { kind: 'adminCmd', name: '관리자 명령', icon: '👑', cd: 5.0, range: 14, radius: 6.4, power: 1.5,
+      desc: '강제 제재 · 시스템 버프 · 데이터 삭제를 순서대로 내린다',
+      kit: [
+        { id: 'adminBan', name: '강제 제재', icon: '⚡', radius: 6.4, range: 13, power: 1.25, stun: 1.0, knock: 12 },
+        { id: 'adminBuff', name: '시스템 버프', icon: '🔧', radius: 8.0, range: 13, haste: 0.35, hasteTime: 5, armorUp: 0.1, armorTime: 5, heal: 26 },
+        { id: 'adminDelete', name: '데이터 삭제', icon: '🗑️', range: 15, power: 1.75, pierce: true },
+      ],
+    },
+    passive: '시스템 명령 3종 · 방어 18%',
+    armor: 0.18, kbResist: 0.5,
+  },
   /* ── 언더테일의 그 샌즈 ──
      가스터 블래스터 · 뼈 발사 · 뼈 가시를 번갈아 쓰고, 근접 위협에는 잔상을 남기며 순간이동한다. */
   {
@@ -814,6 +870,60 @@ const WARRIOR_LIST = [
       desc: '양손 권총으로 부채꼴 다연발 사격을 퍼붓는다' },
     passive: '기본 회피 10% · 빠른 연사',
     evasion: 0.1,
+  },
+  /* ── 💚 힐러 — 흰 로브 · 금빛 두건 · 빛나는 치유 지팡이 (코스트 4 원거리 지원가) ──
+     기본은 빛탄 사격, 스킬 「치유의 파동」은 주변 아군(자신 포함)을 회복시키고 재생·방어 버프를 준다.
+     혼자 남았거나 모두 풀피라 회복할 대상이 없으면 그 빛이 적에게 터져 피해를 준다.        */
+  {
+    id: 'healer', name: '힐러', short: '힐러', emoji: '💚', cat: 'warrior', tier: 2, cost: 4, role: '치유 지원가',
+    hp: 150, atk: 16, spd: 3.4, range: 7.6, atkInterval: 1.12, ranged: true,
+    attackProj: { kind: 'light', speed: 38, dmgMul: 0.95, knock: 1.0, color: 0xfff2a8 },
+    colors: { main: 0xf4f6fa, dark: 0xd8b25a, accent: 0x9bff9a, belly: 0xffffff },
+    scale: 1.0, size: 1.0,
+    desc: '흰 성직자 로브에 금빛 두건, 빛나는 치유 지팡이를 든 힐러. 빛탄으로 싸우고 치유의 파동으로 아군을 되살린다.',
+    skill: { kind: 'healWave', name: '치유의 파동', icon: '💚', cd: 5.4, range: 8.2, radius: 6.6, heal: 78, regen: 6, regenTime: 4, armorUp: 0.12, armorTime: 4, power: 0.95,
+      desc: '주변 아군(자신 포함) HP 회복 + 짧은 재생·방어 버프, 회복할 대상이 없으면 적에게 빛의 파동 피해' },
+    passive: '원거리 빛탄 · 아군 치유',
+    evasion: 0.04,
+  },
+  /* ── 🎯 스나이퍼 — 위장 망토 · 길리 후드 · 스코프 저격소총 (코스트 6 초장거리) ── */
+  {
+    id: 'sniper', name: '스나이퍼', short: '스나이퍼', emoji: '🎯', cat: 'warrior', tier: 3, cost: 6, role: '초장거리 저격수',
+    hp: 175, atk: 36, spd: 3.4, range: 15, atkInterval: 2.0, ranged: true,
+    attackProj: { kind: 'bullet', speed: 90, dmgMul: 1.1, knock: 1.2, color: 0xdfefff },
+    colors: { main: 0x4a5a3a, dark: 0x22301c, accent: 0x8a9a6a, belly: 0x6b7a52 },
+    scale: 1.02, size: 1.0,
+    desc: '위장 망토와 길리 후드, 스코프가 달린 긴 저격소총을 든 저격수. 사거리 15에서 급소만 정확히 꿰뚫는다.',
+    skill: { kind: 'precisionShot', name: '정밀 저격', icon: '🎯', cd: 6.4, range: 16, power: 2.2, crit: true, stun: 0.9, pierce: true,
+      desc: '초장거리 단일 저격 — 확정 치명타에 가까운 극딜, 방어 관통과 짧은 기절' },
+    passive: '사거리 15 · 긴 재장전',
+    evasion: 0.05,
+  },
+  /* ── 🚙 전차 — 바퀴 4개 군용 전술 차량 + 지붕 기관총 포탑 (코스트 7) ── */
+  {
+    id: 'gun_truck', name: '전차', short: '전차', emoji: '🚙', cat: 'warrior', tier: 3, cost: 7, role: '기관총 차량',
+    hp: 340, atk: 22, spd: 4.6, range: 8.4, atkInterval: 0.5, ranged: true,
+    attackProj: { kind: 'bullet', speed: 54, dmgMul: 0.55, knock: 0.5, color: 0xfff0b0 },
+    colors: { main: 0x5f6b3f, dark: 0x2b3320, accent: 0x9aa878, belly: 0x7a8658 },
+    scale: 1.1, size: 1.25,
+    desc: '바퀴 네 개 달린 군용 전술 차량. 지붕에 얹힌 기관총 포탑이 목표를 따라 돌며 탄을 뿌린다.',
+    skill: { kind: 'gatlingStorm', name: '따발총 난사', icon: '🔫', cd: 5.6, range: 11, power: 0.4, count: 14, spread: 0.09,
+      desc: '전방에 기관총 14발을 연달아 퍼붓는다 (총구 화염)' },
+    passive: '빠른 이동 · 빠른 연사',
+    evasion: 0.03,
+  },
+  /* ── 🛡️ 탱크 — 무한궤도 · 회전 포탑 · 긴 주포 (코스트 12 장갑 차량) ── */
+  {
+    id: 'tank', name: '탱크', short: '탱크', emoji: '🛡️', cat: 'warrior', tier: 4, cost: 12, role: '장갑 차량',
+    hp: 660, atk: 38, spd: 2.3, range: 10.5, atkInterval: 2.0, ranged: true,
+    attackProj: { kind: 'shell', speed: 26, dmgMul: 1.0, knock: 4, aoe: 2.6, stun: 0.12, color: 0xffa040 },
+    colors: { main: 0x4a5340, dark: 0x22281c, accent: 0x8f9a7a, belly: 0x5f6b4f },
+    scale: 1.25, size: 1.45,
+    desc: '묵직한 국방색 장갑 차체에 양옆 무한궤도, 회전 포탑과 긴 주포를 갖춘 탱크. 포탄이 떨어지는 자리마다 땅이 갈라진다.',
+    skill: { kind: 'armorShell', name: '철갑 고폭탄', icon: '💥', cd: 6.8, range: 15, radius: 4.4, power: 2.0, stun: 0.4, knock: 18,
+      desc: '장거리 강폭발 철갑 고폭탄 — 광역 피해 · 강한 넉백, 발사할 때 포탑이 크게 반동한다' },
+    passive: '방어력 35% · 넉백 저항 90% · 두꺼운 장갑',
+    armor: 0.35, kbResist: 0.9,
   },
 ];
 
@@ -1282,6 +1392,25 @@ const PRESET_DATA = [
     blue: lineup('blue', ['shark', 'megalodon', 'mosasaurus', 'leviathan', 'stone_golem', 'dragon', 'goblin'], { x0: 5.4, dx: 2.8, dz: 3.1 }),
     red: lineup('red', ['lion', 'bear', 'tiger', 'triceratops', 'lion'], { x0: 5.4, dz: 3.0 }),
     arena: 'tundra',
+  },
+  {
+    id: 'admin-vs-hacker', name: '운영자 vs 해커', emoji: '👑⚔️💻',
+    desc: '코스트 15 운영자(강제 제재·시스템 버프·데이터 삭제) vs 코스트 15 해커(코드탄·디도스 폭격)',
+    blue: [P('admin', -6.4, 0)],
+    red: [P('hacker', 6.4, 0)],
+    arena: 'tundra',
+  },
+  {
+    id: 'armor-column', name: '탱크·전차 부대', emoji: '🛡️🚙',
+    desc: '탱크·전차 2·스나이퍼·힐러 vs 괴물크랩·돌연변이 사마귀·사자 무리',
+    blue: [
+      ...lineup('blue', ['tank', 'gun_truck', 'gun_truck', 'sniper', 'healer'], { x0: 5.2, dx: 2.6, dz: 3.2 }),
+    ],
+    red: [
+      P('monster_crab', 6.4, 0), P('mutant_mantis', 8.4, 3.0),
+      ...cluster('lion', 3, 'red', 'none', { x0: 5.0, dz: 2.8 }),
+    ],
+    arena: 'canyon',
   },
   {
     id: 'knights-vs-gunners', name: '기사단 vs 총잡이 군단', emoji: '🛡️⚔️🔫',

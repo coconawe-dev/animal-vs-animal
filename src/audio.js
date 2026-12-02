@@ -121,6 +121,14 @@ export class Sfx {
     if (kind === 'iaiSlash') return this.blade();
     if (kind === 'sixShooter' || kind === 'dualFanFire') return this.revolver();
     if (kind === 'grenadeToss') return this.grenade();
+    if (kind === 'healWave') return this.healWave();
+    if (kind === 'crabCrush') return this.crabCrush();
+    if (kind === 'mutantFlurry') return this.mantis();
+    if (kind === 'adminCmd') return this.adminBan();
+    if (kind === 'systemHack') return this.hack();
+    if (kind === 'armorShell') return this.tankCannon();
+    if (kind === 'gatlingStorm') return this.gatling();
+    if (kind === 'precisionShot') return this.sniper();
     this.tone({ freq: 520, freq2: 900, dur: 0.16, gain: 0.2, type: 'triangle' });
     this.noiseBurst({ dur: 0.2, freq: 1600, gain: 0.18, sweep: 900 });
   }
@@ -133,6 +141,19 @@ export class Sfx {
     if (kind === 'rocket') return this.boom();
     if (kind === 'arrow') return this.bow();
     if (kind === 'grenade') return this.grenade();
+    if (kind === 'light') {
+      this.tone({ freq: 880, freq2: 1320, dur: 0.1, gain: 0.09, type: 'sine' });
+      return;
+    }
+    if (kind === 'holo') {
+      this.tone({ freq: 620, freq2: 940, dur: 0.09, gain: 0.1, type: 'triangle' });
+      return;
+    }
+    if (kind === 'code') {
+      this.tone({ freq: 1500, freq2: 900, dur: 0.06, gain: 0.08, type: 'square' });
+      return;
+    }
+    if (kind === 'shell') return this.tankCannon();
     this.noiseBurst({ dur: 0.06, freq: 2600, q: 1.4, gain: 0.16, type: 'bandpass', sweep: 1200 });
     this.tone({ freq: 320, freq2: 160, dur: 0.05, gain: 0.1, type: 'square' });
   }
@@ -200,6 +221,85 @@ export class Sfx {
     this.tone({ freq: 90, freq2: 26, dur: 0.7, gain: 0.5, type: 'sine' });
     this.noiseBurst({ dur: 0.6, freq: 700, q: 0.7, gain: 0.4, type: 'lowpass', sweep: 80 });
     this.tone({ freq: 620, freq2: 180, dur: 0.34, gain: 0.18, type: 'triangle' });
+  }
+
+  /* ── 신규 8종 ── */
+
+  // 💚 치유의 파동 — 부드럽게 올라가는 종소리
+  healWave() {
+    this.tone({ freq: 520, freq2: 1040, dur: 0.5, gain: 0.16, type: 'sine' });
+    this.tone({ freq: 780, freq2: 1560, dur: 0.45, gain: 0.1, type: 'sine', delay: 0.06 });
+    this.noiseBurst({ dur: 0.4, freq: 2600, q: 0.8, gain: 0.08, type: 'bandpass', sweep: 3800 });
+  }
+
+  // 🦀 거대 집게 분쇄 — 묵직한 분질음 + 금속 파열
+  crabCrush() {
+    this.clang();
+    this.noiseBurst({ dur: 0.3, freq: 520, q: 0.8, gain: 0.34, sweep: 110 });
+    this.tone({ freq: 120, freq2: 48, dur: 0.36, gain: 0.32, type: 'square' });
+  }
+
+  // 🦗 돌연변이 난무 — 빠른 날카로운 연속 베기
+  mantis() {
+    const now = performance.now();
+    if (now - (this.lastMantis || 0) < 50) return;
+    this.lastMantis = now;
+    for (let i = 0; i < 4; i++) {
+      this.noiseBurst({ dur: 0.09, freq: 3200 + i * 400, q: 1.6, gain: 0.12, type: 'highpass', sweep: 1200 });
+    }
+    this.tone({ freq: 420, freq2: 180, dur: 0.18, gain: 0.12, type: 'sawtooth' });
+  }
+
+  // 👑 강제 제재 — 하늘에서 내리꿉는 번개
+  adminBan() {
+    this.noiseBurst({ dur: 0.28, freq: 4200, q: 1.0, gain: 0.26, type: 'bandpass', sweep: 400 });
+    this.tone({ freq: 1600, freq2: 70, dur: 0.32, gain: 0.24, type: 'sawtooth' });
+    this.tone({ freq: 70, freq2: 30, dur: 0.4, gain: 0.3, type: 'sine', delay: 0.04 });
+  }
+
+  // 👑 시스템 버프 — 올라가는 디지털 차임
+  adminBuff() {
+    [660, 880, 1180].forEach((f, i) => this.tone({ freq: f, dur: 0.16, gain: 0.13, type: 'triangle', delay: i * 0.05 }));
+  }
+
+  // 👑 데이터 삭제 — 짧고 날카로운 디지털 소거음
+  adminDelete() {
+    this.laser();
+    this.tone({ freq: 1800, freq2: 120, dur: 0.28, gain: 0.2, type: 'square' });
+  }
+
+  // 💻 시스템 해킹 — 데이터가 튀는 전자음
+  hack() {
+    const now = performance.now();
+    if (now - (this.lastHack || 0) < 60) return;
+    this.lastHack = now;
+    for (let i = 0; i < 5; i++) {
+      this.tone({ freq: 900 + Math.random() * 1500, dur: 0.05, gain: 0.09, type: 'square', delay: i * 0.035 });
+    }
+    this.noiseBurst({ dur: 0.2, freq: 3200, q: 1.2, gain: 0.12, type: 'bandpass', sweep: 900 });
+  }
+
+  // 🛡️ 탱크 주포 — 깊고 긴 포성 + 포신 반동
+  tankCannon() {
+    this.tone({ freq: 76, freq2: 24, dur: 0.75, gain: 0.55, type: 'sine' });
+    this.noiseBurst({ dur: 0.7, freq: 620, q: 0.6, gain: 0.45, type: 'lowpass', sweep: 70 });
+    this.noiseBurst({ dur: 0.16, freq: 2600, q: 1.1, gain: 0.2, type: 'bandpass', sweep: 700 });
+  }
+
+  // 🚙 따발총 난사 — 빠른 경기관춍 연사
+  gatling() {
+    const now = performance.now();
+    if (now - (this.lastGatling || 0) < 45) return;
+    this.lastGatling = now;
+    this.noiseBurst({ dur: 0.05, freq: 3200, q: 1.5, gain: 0.16, type: 'bandpass', sweep: 1400 });
+    this.tone({ freq: 260, freq2: 140, dur: 0.045, gain: 0.1, type: 'square' });
+  }
+
+  // 🎯 정밀 저격 — 짧고 날카로운 탄음 + 공기 갈라짐
+  sniper() {
+    this.tone({ freq: 1400, freq2: 180, dur: 0.18, gain: 0.24, type: 'square' });
+    this.noiseBurst({ dur: 0.12, freq: 5200, q: 1.8, gain: 0.18, type: 'highpass', sweep: 1600 });
+    this.noiseBurst({ dur: 0.3, freq: 700, q: 0.8, gain: 0.12, type: 'bandpass', sweep: 2400 });
   }
 
   gaster() {

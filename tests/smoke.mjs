@@ -50,17 +50,17 @@ const P = (id, x, z, weapon = 'none') => ({ id, x, z, weapon });
 /* ─────────────── 1. 데이터 ─────────────── */
 check(ANIMALS.length === 18, `동물 18종 (현재 ${ANIMALS.length})`);
 check(DINOS.length === 9, `공룡·거대종 9종 (현재 ${DINOS.length})`);
-check(MONSTERS.length === 18, `괴수·언데드 18종 (현재 ${MONSTERS.length})`);
-check(WARRIORS.length === 8, `전사·인간형 8종 (현재 ${WARRIORS.length})`);
-check(CREATURES.length === 53, `전체 53종 (현재 ${CREATURES.length})`);
+check(MONSTERS.length === 22, `괴수·언데드 22종 (현재 ${MONSTERS.length})`);
+check(WARRIORS.length === 12, `전사·인간형 12종 (현재 ${WARRIORS.length})`);
+check(CREATURES.length === 61, `전체 61종 (현재 ${CREATURES.length})`);
 check(new Set(CREATURE_IDS).size === CREATURES.length, '유닛 id 중복 없음');
 check(CATEGORIES.length === 6, '카테고리 6개 (전사 탭 추가)');
 check(CATEGORIES.some((c) => c.id === 'warrior' && c.emoji === '⚔️' && c.name === '전사'), '⚔️ 전사 카테고리 탭');
 check(CATEGORIES.some((c) => c.id === 'item' && c.emoji === '💣' && c.name === '아이템'), '💣 아이템 카테고리 탭');
-check(creaturesOf('animal').length === 18 && creaturesOf('dino').length === 8 && creaturesOf('monster').length === 19, '카테고리별 분류 (18/8/19)');
-check(creaturesOf('warrior').length === 8 && creaturesOf('warrior').every((c) => c.cat === 'warrior'), '전사 카테고리 8종');
+check(creaturesOf('animal').length === 18 && creaturesOf('dino').length === 8 && creaturesOf('monster').length === 23, '카테고리별 분류 (18/8/23)');
+check(creaturesOf('warrior').length === 12 && creaturesOf('warrior').every((c) => c.cat === 'warrior'), '전사 카테고리 12종');
 check(creaturesOf('item').length === 5 && creaturesOf('item').every((i) => i.isStructure), '아이템 카테고리 5종');
-check(creaturesOf('all').length === PLACEABLES.length && PLACEABLES.length === 60, '전체 카테고리 60종 (53 + 아이템 5 + 변종 카드 2)');
+check(creaturesOf('all').length === PLACEABLES.length && PLACEABLES.length === 68, '전체 카테고리 68종 (61 + 아이템 5 + 변종 카드 2)');
 for (const id of ['zombie', 'skeleton', 'snake', 'hyena', 'drex']) {
   check(!!CREATURE_BY_ID[id], `기존 유닛 ${id} 등록`);
 }
@@ -244,6 +244,136 @@ check(['mammoth', 'hydra', 'king_kong', 'hero'].every((id) => CREATURE_BY_ID[id]
   check(CREATURE_BY_ID.knight_card.cost === 3 && KNIGHT_OPTIONS.every((o) => o.cost === CREATURE_BY_ID[o.id].cost), '기사 카드·선택지 코스트 일치');
 }
 
+/* ── 🦀 신규 8종 — 힐러 · 괴물크랩 · 돌연변이 사마귀 · 운영자 · 해커 · 탱크 · 전차 · 스나이퍼 ── */
+{
+  const NEW8 = ['healer', 'monster_crab', 'mutant_mantis', 'admin', 'hacker', 'tank', 'gun_truck', 'sniper'];
+  for (const id of NEW8) check(!!CREATURE_BY_ID[id], `신규 8종 ${id} 등록`);
+  check(NEW8.every((id) => creaturesOf('all').some((c) => c.id === id)), '신규 8종 — 전체 탭에 표시');
+  check(['healer', 'tank', 'gun_truck', 'sniper'].every((id) => creaturesOf('warrior').some((c) => c.id === id)), '신규 4종 — 전사 탭에 표시');
+  check(['monster_crab', 'mutant_mantis', 'admin', 'hacker'].every((id) => creaturesOf('monster').some((c) => c.id === id)), '신규 4종 — 괴수 탭에 표시');
+
+  check(CREATURE_BY_ID.healer.cost === 4 && CREATURE_BY_ID.healer.cat === 'warrior', '힐러 — 코스트 4 전사');
+  check(CREATURE_BY_ID.monster_crab.cost === 9 && CREATURE_BY_ID.monster_crab.cat === 'monster', '괴물크랩 — 코스트 9 괴수');
+  check(CREATURE_BY_ID.mutant_mantis.cost === 8 && CREATURE_BY_ID.mutant_mantis.cat === 'monster', '사마귀 — 코스트 8 괴수');
+  check(CREATURE_BY_ID.admin.cost === 15 && CREATURE_BY_ID.admin.cat === 'monster', '운영자 — 코스트 15 괴수');
+  check(CREATURE_BY_ID.hacker.cost === 15 && CREATURE_BY_ID.hacker.cat === 'monster', '해커 — 코스트 15 괴수');
+  check(CREATURE_BY_ID.tank.cost === 12 && CREATURE_BY_ID.tank.cat === 'warrior', '탱크 — 코스트 12 전사');
+  check(CREATURE_BY_ID.gun_truck.cost === 7 && CREATURE_BY_ID.gun_truck.name === '전차' && CREATURE_BY_ID.gun_truck.cat === 'warrior', '전차 — 코스트 7 전사 (이름 전차)');
+  check(CREATURE_BY_ID.sniper.cost === 6 && CREATURE_BY_ID.sniper.cat === 'warrior', '스나이퍼 — 코스트 6 전사');
+
+  check(CREATURE_BY_ID.healer.ranged === true && CREATURE_BY_ID.healer.skill.kind === 'healWave'
+    && CREATURE_BY_ID.healer.skill.heal > 0 && CREATURE_BY_ID.healer.skill.armorUp > 0,
+    '힐러 — 원거리 빛탄 · 치유의 파동(회복+방어 버프)');
+  check(CREATURE_BY_ID.monster_crab.armor >= 0.3 && CREATURE_BY_ID.monster_crab.kbResist >= 0.7
+    && CREATURE_BY_ID.monster_crab.skill.kind === 'crabCrush' && CREATURE_BY_ID.monster_crab.skill.knock >= 20
+    && CREATURE_BY_ID.monster_crab.skill.armorDown > 0, '괴물크랩 — 방어 30% · 거대 집게 분쇄(강넉백·방어 파쇄)');
+  check(CREATURE_BY_ID.mutant_mantis.spd >= 5 && CREATURE_BY_ID.mutant_mantis.atkInterval <= 0.7
+    && CREATURE_BY_ID.mutant_mantis.skill.kind === 'mutantFlurry' && CREATURE_BY_ID.mutant_mantis.skill.bleed > 0,
+    '사마귀 — 빠른 공속/이속 · 돌연변이 난무(출혈)');
+  check(CREATURE_BY_ID.admin.skill.kind === 'adminCmd' && CREATURE_BY_ID.admin.skill.kit.length === 3
+    && CREATURE_BY_ID.admin.skill.kit.map((k) => k.name).join(',') === '강제 제재,시스템 버프,데이터 삭제', '운영자 — 관리자 명령 3종');
+  check(CREATURE_BY_ID.admin.skill.kit[0].stun > 0 && CREATURE_BY_ID.admin.skill.kit[1].haste > 0
+    && CREATURE_BY_ID.admin.skill.kit[2].pierce === true, '운영자 — 제재(기절)·버프(공속)·삭제(관통)');
+  check(CREATURE_BY_ID.hacker.ranged === true && CREATURE_BY_ID.hacker.attackProj.kind === 'code'
+    && CREATURE_BY_ID.hacker.skill.kind === 'systemHack' && CREATURE_BY_ID.hacker.skill.count >= 8
+    && CREATURE_BY_ID.hacker.skill.slow > 0, '해커 — 코드탄 · 시스템 해킹(다발 폭격+둔화)');
+  check(CREATURE_BY_ID.tank.ranged === true && CREATURE_BY_ID.tank.attackProj.kind === 'shell'
+    && CREATURE_BY_ID.tank.attackProj.aoe > 0 && CREATURE_BY_ID.tank.skill.kind === 'armorShell'
+    && CREATURE_BY_ID.tank.armor >= 0.35 && CREATURE_BY_ID.tank.kbResist >= 0.9, '탱크 — 포탄 사격 · 철갑 고폭탄(광역·강넉백)');
+  check(CREATURE_BY_ID.gun_truck.ranged === true && CREATURE_BY_ID.gun_truck.spd >= 4.4
+    && CREATURE_BY_ID.gun_truck.skill.kind === 'gatlingStorm' && CREATURE_BY_ID.gun_truck.skill.count >= 12, '전차 — 빠른 이동 · 따발총 난사 12발 이상');
+  check(CREATURE_BY_ID.sniper.ranged === true && CREATURE_BY_ID.sniper.range >= 14
+    && CREATURE_BY_ID.sniper.skill.kind === 'precisionShot' && CREATURE_BY_ID.sniper.skill.range >= 16
+    && CREATURE_BY_ID.sniper.skill.crit === true && CREATURE_BY_ID.sniper.skill.pierce === true, '스나이퍼 — 사거리 14+ · 정밀 저격(치명타·관통)');
+
+  // 힐러 — 치유의 파동이 자신을 실제로 회복시킨다
+  {
+    const s = createBattle({ blue: [P('healer', -5, 0)], red: [P('bear', 5, 0)], seed: 20261202 });
+    const hl = s.units.find((u) => u.id === 'healer');
+    hl.hp = 60;
+    let healed = 0;
+    let sawWave = false;
+    drainEvents(s);
+    for (let i = 0; i < 60 * 25 && !s.over; i++) {
+      step(s, TUNING.SIM_DT);
+      for (const ev of drainEvents(s)) {
+        if (ev.type === 'heal' && ev.uid === hl.uid) healed += ev.amount || 0;
+        if (ev.type === 'healWave') sawWave = true;
+      }
+    }
+    check(sawWave, '힐러 — 치유의 파동 연출 이벤트');
+    check(healed > 0, `힐러 — 치유의 파동으로 HP 회복 (+${Math.round(healed)})`);
+    check(hl.skillCasts > 0, '힐러 — 스킬 발동');
+  }
+  // 힐러 — 회복할 대상이 없으면(단독·풀피) 적에게 빛 피해를 준다
+  {
+    let nova = false;
+    for (let k = 0; k < 3 && !nova; k++) {
+      const s = createBattle({ blue: [P('healer', -3, 0)], red: [P('wolf', 3, 0)], seed: 51 + k });
+      const hl = s.units.find((u) => u.id === 'healer');
+      hl.hp = hl.maxHp;
+      for (let i = 0; i < 60 * 20 && !s.over; i++) {
+        step(s, TUNING.SIM_DT);
+        if (drainEvents(s).some((ev) => ev.type === 'holyNova')) { nova = true; break; }
+      }
+    }
+    check(nova, '힐러 — 혼자·풀피면 빛의 파동이 적에게 피해');
+  }
+
+  // 각 신규 유닛의 스킬이 3D 연출 이벤트와 함께 실제로 나간다
+  const skillWatch = (id, foe, type, extra) => {
+    const s = createBattle({ blue: [P(id, -5, 0)], red: [P(foe, 5, 0)], seed: 4242 });
+    s.units.forEach((u) => { u.hp = u.maxHp = 20000; });
+    const seen = new Set();
+    let cast = false;
+    for (let i = 0; i < 60 * 25; i++) {
+      step(s, TUNING.SIM_DT);
+      for (const ev of drainEvents(s)) {
+        seen.add(ev.type);
+        if (ev.type === 'skill' && ev.uid === s.units[0].uid) cast = true;
+      }
+    }
+    check(cast && seen.has(type), `${CREATURE_BY_ID[id].name} — ${CREATURE_BY_ID[id].skill.name} 발동 (${type})`);
+    if (extra) check(seen.has(extra), `${CREATURE_BY_ID[id].name} — ${extra} 연출`);
+    return seen;
+  };
+  skillWatch('monster_crab', 'tank', 'crabCrush', 'armorBreak');
+  skillWatch('mutant_mantis', 'bear', 'mantisFlurry', 'slash');
+  skillWatch('hacker', 'tank', 'systemHack');
+  skillWatch('gun_truck', 'bear', 'gatlingStorm');
+  skillWatch('sniper', 'tank', 'sniperShot');
+  skillWatch('tank', 'tank', 'tankFire', 'explosion');
+  {
+    const s = createBattle({ blue: [P('admin', -5, 0)], red: [P('tank', 5, 0)], seed: 777 });
+    s.units.forEach((u) => { u.hp = u.maxHp = 20000; });
+    const seen = new Set();
+    const names = new Set();
+    for (let i = 0; i < 60 * 30; i++) {
+      step(s, TUNING.SIM_DT);
+      for (const ev of drainEvents(s)) {
+        seen.add(ev.type);
+        if (ev.type === 'skill') names.add(ev.name);
+      }
+    }
+    check(names.has('강제 제재') && names.has('시스템 버프') && names.has('데이터 삭제'), `운영자 — 세 명령을 모두 사용 (${[...names].join(',')})`);
+    for (const t of ['adminBan', 'adminBuff', 'adminDelete']) check(seen.has(t), `운영자 — ${t} 연출`);
+  }
+  // 코스트 15 최상위권 — 샌즈와 1:1에서 대등한 범위 (10판 합산 25~75%)
+  {
+    let wins = 0;
+    const N = 10;
+    for (let i = 0; i < N; i++) {
+      const a = createBattle({ blue: [P('admin', -5, 0)], red: [P('sans', 5, 0)], seed: 9100 + i * 7 });
+      simulate(a, TUNING.SIM_DT, 400);
+      if (a.winner === 'blue') wins++;
+      const b = createBattle({ blue: [P('hacker', -5, 0)], red: [P('sans', 5, 0)], seed: 9500 + i * 7 });
+      simulate(b, TUNING.SIM_DT, 400);
+      if (b.winner === 'blue') wins++;
+    }
+    check(wins >= 5 && wins <= 15, `운영자·해커 — 샌즈(15)와 대등한 승률 (${wins}/20)`);
+  }
+}
+
 const SKILL_KINDS = new Set([
   'roar', 'pounce', 'charge', 'slam', 'pack', 'dive', 'chomp', 'gore', 'evade', 'smash', 'sprint', 'gore2',
   'crunch', 'sailSlash', 'hornCharge', 'packPounce', 'flame', 'titanSlam',
@@ -253,6 +383,7 @@ const SKILL_KINDS = new Set([
   'tuskQuake', 'tripleVenom', 'kongQuake', 'heroPunch',
   'fireNova', 'tidalCrush', 'vineGrasp', 'chainStorm', 'frostStorm',
   'shieldCharge', 'lastGreatsword', 'arrowVolley', 'shadowSlash', 'iaiSlash', 'sixShooter', 'grenadeToss', 'dualFanFire',
+  'healWave', 'crabCrush', 'mutantFlurry', 'adminCmd', 'systemHack', 'armorShell', 'gatlingStorm', 'precisionShot',
 ]);
 for (const a of CREATURES) {
   const tag = `[${a.id}]`;
@@ -269,7 +400,7 @@ for (const a of CREATURES) {
   }
   check(powerOf(a) > 0, `${tag} 전투력 계산`);
 }
-check(new Set(CREATURES.map((a) => a.skill.kind)).size === 51, '서로 다른 스킬 51가지');
+check(new Set(CREATURES.map((a) => a.skill.kind)).size === 59, '서로 다른 스킬 59가지');
 
 check(WEAPONS.length === 5, '무기 5종');
 check(WEAPON_BY_ID.none && WEAPON_BY_ID.gatling && WEAPON_BY_ID.rocket && WEAPON_BY_ID.laser && WEAPON_BY_ID.shield, '무기 id');
@@ -466,7 +597,7 @@ for (const blue of CREATURE_IDS) {
   }
 }
 check(pairCount === CREATURES.length * CREATURES.length, `1:1 전 조합 ${CREATURES.length ** 2}판 실행`);
-check(skillSeen.size === 51, `모든 스킬 51종 발동 (미발동: ${[...SKILL_KINDS].filter((k) => !skillSeen.has(k)).join(',')})`);
+check(skillSeen.size === 59, `모든 스킬 59종 발동 (미발동: ${[...SKILL_KINDS].filter((k) => !skillSeen.has(k)).join(',')})`);
 
 // 프리셋 × 전장
 for (const p of PRESETS) {
@@ -1316,6 +1447,7 @@ const STYLE_EXPECT = {
   claw: (m) => (m.limbMax - m.limbMin) > 0.45,
   slash: (m) => (m.limbMax - m.limbMin) > 0.45,
   shoot: (m) => m.limbMin < -1.2 && (m.limbMax - m.limbMin) > 0.6,
+  cannon: (m) => m.bodyMin < -0.12,
   combo: (m) => m.jawMax > 0.5 && (m.limbMax - m.limbMin) > 0.45,
 };
 for (const def of CREATURES) {

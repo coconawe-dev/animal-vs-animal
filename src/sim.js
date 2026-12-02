@@ -148,6 +148,7 @@ function makeUnit(state, def, team, x, z, weaponId, teams = null) {
     armorBuff: 0, armorT: 0, dodgeBonus: 0, dodgeT: 0,
     ccImmune: 0, invuln: 0,
     bleeding: [], bleedAccum: 0, bleedTick: 0,
+    regen: 0, regenT: 0, regenTick: 0,
     dash: null, state: 'idle', moving: false,
     dead: false, deadTime: 0, castLock: 0,
     dmgDealt: 0, dmgTaken: 0, kills: 0, skillCasts: 0, hitsLanded: 0,
@@ -305,6 +306,14 @@ function addBleed(state, target, src, dps, time) {
   target.bleeding.push({ dps, t: time, srcUid: src ? src.uid : null });
   if (target.bleeding.length > 8) target.bleeding.shift();
   emit(state, { type: 'bleedOn', uid: target.uid, x: target.x, z: target.z });
+}
+
+// 방어 파쇄 — 갑각·장갑을 부숴 잠시 방어력을 깎는다 (음수 armorBuff)
+function armorBreakUnit(state, target, amount, time) {
+  if (!target || target.dead || !(amount > 0)) return;
+  target.armorBuff = Math.min(target.armorBuff || 0, -amount);
+  target.armorT = Math.max(target.armorT || 0, time || 4);
+  emit(state, { type: 'armorBreak', uid: target.uid, x: target.x, z: target.z });
 }
 
 function haste(u, amount, time) {
@@ -565,8 +574,10 @@ function updateProjectiles(state, dt) {
       if (dist2(p.x, p.z, ob.x, ob.z) < ob.r * 0.85) { obstacleHit = true; break; }
     }
 
-    if (p.kind === 'rocket' || p.kind === 'egg' || p.kind === 'grenade' || p.kind === 'feather') {
-      const boom = p.ttl <= 0 || outOfArena || obstacleHit || ((p.kind === 'rocket' || p.kind === 'grenade') && (hitUnit || hitTarget));
+    if (p.kind === 'rocket' || p.kind === 'egg' || p.kind === 'grenade' || p.kind === 'feather'
+      || p.kind === 'shell' || p.kind === 'code') {
+      const boom = p.ttl <= 0 || outOfArena || obstacleHit
+        || ((p.kind === 'rocket' || p.kind === 'grenade' || p.kind === 'shell' || p.kind === 'code') && (hitUnit || hitTarget));
       if (boom) {
         explode(state, p, p.x, p.z);
         state.projectiles.splice(i, 1);
@@ -1138,6 +1149,34 @@ function tryCastSkill(state, u, target, d, opts = {}) {
     }
     case 'shadowSlash': {
       if (d < (s.minRange || 0.7) || d > s.range) return false;
+      break;
+    }
+    /* ── 신규 8종 (힐러·크랩·사마귀·운영자·해커·탱크·전차·스나이퍼) ── */
+    case 'healWave': {
+      if (!target || d > castRange + 0.8) return false;
+      break;
+    }
+    case 'crabCrush': {
+      const r = s.radius || u.range;
+      if (d > r + 1.6 || countEnemiesIn(state, u, r) < 1) return false;
+      break;
+    }
+    case 'mutantFlurry': {
+      if (d < (s.minRange || 1.0) || d > castRange) return false;
+      break;
+    }
+    case 'adminCmd': {
+      if (!target) return false;
+      if (kitSkill && kitSkill.id === 'adminBan') {
+        if (countEnemiesIn(state, u, kitSkill.radius || 6.4) < 1 || d > (kitSkill.radius || 6.4) + 2.0) return false;
+      } else if (d > castRange + 0.8) return false;
+      break;
+    }
+    case 'systemHack':
+    case 'gatlingStorm':
+    case 'armorShell':
+    case 'precisionShot': {
+      if (!target || d > castRange + 0.8) return false;
       break;
     }
     case 'chainStorm':
@@ -1735,6 +1774,187 @@ function tryCastSkill(state, u, target, d, opts = {}) {
       });
       break;
     }
+    /* ── 💚 힐러 — 치유의 파동 (아군 회복 + 재생/방어 버프, 회복할 대상이 없으면 적에게 피해) ── */
+    case 'healWave': {
+      const hr = s.radius || 6.6;
+      emit(state, { type: 'healWave', uid: u.uid, x: u.x, z: u.z, r: hr });
+      let healed = 0;
+      for (const a of state.units) {
+        if (a.dead || a.team !== u.team) continue;
+        if (a !== u && dist2(u.x, u.z, a.x, a.z) > hr) continue;
+        const before = a.hp;
+        a.hp = Math.min(a.maxHp, a.hp + (s.heal || 0) * (a === u ? 1 : 0.85));
+        const amt = Math.round(a.hp - before);
+        if (amt > 0) { healed += amt; emit(state, { type: 'heal', uid: a.uid, x: a.x, z: a.z, amount: amt }); }
+        if (s.regen) {
+          a.regen = Math.max(a.regen || 0, s.regen);
+          a.regenT = Math.max(a.regenT || 0, s.regenTime || 4);
+        }
+        if (s.armorUp) {
+          a.armorBuff = Math.max(a.armorBuff || 0, s.armorUp);
+          a.armorT = Math.max(a.armorT || 0, s.armorTime || 4);
+        }
+        emit(state, { type: 'buff', uid: a.uid, kind: 'heal' });
+      }
+      // 혼자 남았거나(주변에 다른 아군이 없다) 모두 풀피 — 남은 빛이 적에게 터진다
+      let hasAlly = false;
+      for (const a of state.units) {
+        if (a === u || a.dead || a.team !== u.team) continue;
+        if (dist2(u.x, u.z, a.x, a.z) <= hr) { hasAlly = true; break; }
+      }
+      if ((!hasAlly || healed < 8) && countEnemiesIn(state, u, hr) > 0) {
+        areaBurst(state, u, u.x, u.z, hr, u.atk * (s.power || 0.9), 0, 6);
+        for (const e of state.units) {
+          if (!e.dead && e.team !== u.team && dist2(u.x, u.z, e.x, e.z) <= hr + 0.5) slowUnit(state, e, 0.3, 2);
+        }
+        emit(state, { type: 'holyNova', uid: u.uid, x: u.x, z: u.z, r: hr });
+      }
+      break;
+    }
+    /* ── 🦀 괴물크랩 — 거대 집게 분쇄 (전방 광역 내리찍기 + 강넉백 + 방어 파쇄) ── */
+    case 'crabCrush': {
+      if (target) u.facing = Math.atan2(target.x - u.x, target.z - u.z);
+      const cr = s.radius || 5.0;
+      emit(state, { type: 'crabCrush', uid: u.uid, x: u.x, z: u.z, ang: u.facing, r: cr });
+      coneBurst(state, u, cr, s.spread || Math.PI * 0.6, u.atk * s.power, { stun: s.stun, knock: s.knock });
+      areaBurst(state, u, u.x, u.z, cr * 0.55, u.atk * s.power * 0.35, 0, s.knock * 0.5, null, { launch: true });
+      for (const e of state.units) {
+        if (e.dead || e.team === u.team) continue;
+        if (dist2(u.x, u.z, e.x, e.z) <= cr + 0.6) armorBreakUnit(state, e, s.armorDown || 0.2, s.armorDownTime || 5);
+      }
+      emit(state, { type: 'quake', x: u.x, z: u.z, r: cr, big: true });
+      break;
+    }
+    /* ── 🦗 돌연변이 사마귀 — 도약 돌진 + 연속 낫 베기 + 중독/출혈 ── */
+    case 'mutantFlurry': {
+      const dist = Math.min(s.dash || 8, Math.max(1.5, d - 0.5));
+      startDash(u, {
+        vx: (dirX / dirLen) * 26, vz: (dirZ / dirLen) * 26, dist,
+        width: 1.5, dmg: u.atk * s.power, bleed: s.bleed, bleedTime: s.bleedTime,
+        knock: 3, kind: 'mutantFlurry', invuln: true,
+      });
+      const strikes = s.strikes || 4;
+      const fx = u.x + Math.sin(u.facing) * Math.min(4.0, Math.max(1.6, d * 0.6));
+      const fz = u.z + Math.cos(u.facing) * Math.min(4.0, Math.max(1.6, d * 0.6));
+      for (let i = 0; i < strikes; i++) {
+        emit(state, { type: 'slash', uid: u.uid, target: target ? target.uid : null, x: fx, z: fz, i });
+        coneBurst(state, u, 3.4, Math.PI * 0.45, u.atk * (s.strikePower || 0.55), { knock: 0 });
+      }
+      for (const e of state.units) {
+        if (!e.dead && e.team !== u.team && dist2(u.x, u.z, e.x, e.z) <= 4.6) {
+          slowUnit(state, e, s.slow || 0.35, s.slowTime || 2.5);
+        }
+      }
+      emit(state, { type: 'mantisFlurry', uid: u.uid, x: u.x, z: u.z, ang: u.facing, count: strikes });
+      break;
+    }
+    /* ── 👑 운영자 — 강제 제재 · 시스템 버프 · 데이터 삭제를 돌려 쓴다 ── */
+    case 'adminCmd': {
+      const k = kitSkill || s;
+      if (k.id === 'adminBan') {
+        // 강제 제재 — 대상 위치에 금빛 번개 기둥 + 광역 충격파 + 기절
+        const bx = target ? target.x : u.x + Math.sin(u.facing) * 6;
+        const bz = target ? target.z : u.z + Math.cos(u.facing) * 6;
+        const br = k.radius || 6.4;
+        emit(state, { type: 'adminBan', uid: u.uid, x: bx, z: bz, r: br });
+        areaBurst(state, u, bx, bz, br, u.atk * k.power, k.stun, k.knock, null, { launch: true });
+        emit(state, { type: 'quake', x: bx, z: bz, r: br, big: true });
+      } else if (k.id === 'adminBuff') {
+        // 시스템 버프 — 주변 아군 공격속도·방어 강화 (+자신 소량 회복)
+        const br = k.radius || 8;
+        emit(state, { type: 'adminBuff', uid: u.uid, x: u.x, z: u.z, r: br });
+        for (const a of state.units) {
+          if (a.dead || a.team !== u.team) continue;
+          if (a !== u && dist2(u.x, u.z, a.x, a.z) > br) continue;
+          haste(a, k.haste || 0.35, k.hasteTime || 5);
+          a.armorBuff = Math.max(a.armorBuff || 0, k.armorUp || 0.12);
+          a.armorT = Math.max(a.armorT || 0, k.armorTime || 5);
+          emit(state, { type: 'buff', uid: a.uid, kind: 'haste' });
+        }
+        if (k.heal) {
+          const before = u.hp;
+          u.hp = Math.min(u.maxHp, u.hp + k.heal);
+          const amt = Math.round(u.hp - before);
+          if (amt > 0) emit(state, { type: 'heal', uid: u.uid, x: u.x, z: u.z, amount: amt });
+        }
+      } else {
+        // 데이터 삭제 — 금빛 홀로그램 광선이 대상을 관통해 지운다
+        if (target) u.facing = Math.atan2(target.x - u.x, target.z - u.z);
+        const len = 22;
+        emit(state, { type: 'adminDelete', uid: u.uid, x: u.x, z: u.z, ang: u.facing, len });
+        if (target) {
+          applyDamage(state, u, target, u.atk * k.power, { pierce: k.pierce !== false, element: 'gold' });
+          emit(state, { type: 'bulletHit', x: target.x, y: 1.4, z: target.z, color: 0xffd24a });
+          knock(state, target, target.x - u.x, target.z - u.z, 5);
+        }
+      }
+      break;
+    }
+    /* ── 💻 해커 — 다발 코드 투사체 폭격 + 감전 둔화·방어 약화 ── */
+    case 'systemHack': {
+      const cnt = s.count || 10;
+      const flight = Math.min(s.range || 14, d + 4);
+      fireFanShots(state, u, target, {
+        kind: 'code', count: cnt, spread: s.spread || 0.42, speed: 44,
+        power: s.power || 0.5, range: flight, y: 1.6, color: 0x6bff9a, knock: 0.8,
+      });
+      emit(state, { type: 'systemHack', uid: u.uid, x: u.x, z: u.z, ang: u.facing, count: cnt });
+      const cx = target ? target.x : u.x + Math.sin(u.facing) * 6;
+      const cz = target ? target.z : u.z + Math.cos(u.facing) * 6;
+      const dbg = s.radius || 5.6;
+      for (const e of state.units) {
+        if (e.dead || e.team === u.team) continue;
+        if (dist2(cx, cz, e.x, e.z) > dbg + 0.5) continue;
+        slowUnit(state, e, s.slow || 0.45, s.slowTime || 2.8);
+        armorBreakUnit(state, e, s.armorDown || 0.12, s.armorDownTime || 3);
+      }
+      break;
+    }
+    /* ── 🛡️ 탱크 — 철갑 고폭탄 (장거리 강폭발 + 강넉백, 포탑 반동) ── */
+    case 'armorShell': {
+      if (target) u.facing = Math.atan2(target.x - u.x, target.z - u.z);
+      const speed = 34;
+      const sx = u.x, sz = u.z;
+      const dx = target ? target.x - u.x : Math.sin(u.facing) * (s.range || 15);
+      const dz = target ? target.z - u.z : Math.cos(u.facing) * (s.range || 15);
+      const dd = Math.hypot(dx, dz) || 1;
+      state.projectiles.push({
+        pid: state.nextPid++, kind: 'shell', fromUid: u.uid, targetUid: target ? target.uid : null, team: u.team,
+        x: sx + Math.sin(u.facing) * 1.2, y: u.y + 1.7, z: sz + Math.cos(u.facing) * 1.2,
+        vx: (dx / dd) * speed, vz: (dz / dd) * speed, speed,
+        dmg: u.atk * s.power, ttl: Math.min(2.6, dd / speed + 0.12),
+        aoe: s.radius || 4.4, knock: s.knock || 26, stun: s.stun == null ? 0.5 : s.stun,
+        color: 0xffa040, x0: u.x, z0: u.z,
+      });
+      state.stats.shots++;
+      emit(state, { type: 'tankFire', uid: u.uid, x: u.x, z: u.z, ang: u.facing });
+      emit(state, { type: 'shot', uid: u.uid, kind: 'shell', x: u.x, y: u.y + 1.8, z: u.z, tx: target ? target.x : u.x + dx, tz: target ? target.z : u.z + dz, color: 0xffa040 });
+      break;
+    }
+    /* ── 🚙 전차 — 따발총 난사 (전방 연속 기관총 + 총구 화염) ── */
+    case 'gatlingStorm': {
+      const cnt = s.count || 14;
+      const flight = Math.min(s.range || 11, d + 4);
+      fireFanShots(state, u, target, {
+        kind: 'bullet', count: cnt, spread: s.spread || 0.09, speed: 58,
+        power: s.power || 0.4, range: flight, y: 1.5, color: 0xfff0b0, knock: 0.6,
+      });
+      emit(state, { type: 'gatlingStorm', uid: u.uid, x: u.x, z: u.z, ang: u.facing, count: cnt });
+      break;
+    }
+    /* ── 🎯 스나이퍼 — 정밀 저격 (초장거리 단일 극딜 · 관통 · 기절) ── */
+    case 'precisionShot': {
+      if (!target) break;
+      u.facing = Math.atan2(target.x - u.x, target.z - u.z);
+      emit(state, { type: 'sniperShot', uid: u.uid, x: u.x, z: u.z, x2: target.x, z2: target.z, ang: u.facing });
+      const dmg = applyDamage(state, u, target, u.atk * s.power, { crit: !!s.crit, pierce: !!s.pierce });
+      if (dmg > 0) {
+        stunUnit(state, target, s.stun || 0.9);
+        knock(state, target, target.x - u.x, target.z - u.z, 4);
+      }
+      emit(state, { type: 'bulletHit', x: target.x, y: 1.4, z: target.z, color: 0xdfefff });
+      break;
+    }
     default: break;
   }
   return true;
@@ -2028,6 +2248,22 @@ function tickEffects(state, u, dt) {
   if (u.skillTimer > 0) u.skillTimer = Math.max(0, u.skillTimer - dt);
   if (u.actTimer > 0) u.actTimer = Math.max(0, u.actTimer - dt);
   if (u.shellTimer > 0) u.shellTimer = Math.max(0, u.shellTimer - dt);
+
+  // 재생 (힐러의 치유의 파동 — 짧은 시간 동안 체력이 천천히 찬다)
+  if (u.regenT > 0) {
+    u.regenT = Math.max(0, u.regenT - dt);
+    if (!u.dead && u.regen > 0 && u.hp < u.maxHp) {
+      const before = u.hp;
+      u.hp = Math.min(u.maxHp, u.hp + u.regen * dt);
+      u.regenTick = (u.regenTick || 0) + dt;
+      if (u.regenTick >= 0.5) {
+        u.regenTick = 0;
+        const amt = Math.round((u.hp - before) * 10) / 10;
+        if (amt > 0) emit(state, { type: 'heal', uid: u.uid, x: u.x, z: u.z, amount: amt });
+      }
+    }
+    if (u.regenT <= 0) u.regen = 0;
+  }
 
   // 출혈
   if (u.bleeding.length) {
