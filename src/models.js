@@ -2833,7 +2833,7 @@ function buildKnight(g, m, rig) {
     gripLen: 0.34, gripR: 0.042, guardW: 0.4, tipLen: 0.26,
   });
   sword.position.set(0, -0.52, 0.02);   // 주먹 한가운데
-  sword.rotation.set(0.24, 0, -0.16);  // 검끝은 위·앞, 몸 바깥으로 살짝
+  sword.rotation.set(0.24, 0, -0.26);  // 검끝은 위·앞, 몸 바깥으로 살짝 (베는 순간 다리를 스치지 않게)
   rig.swordPivot = sword;
   rig.swordPivotBase = 0.24;
   rig.wristLift = 0.81;
@@ -2908,7 +2908,7 @@ function buildLastKnight(g, m, rig) {
     gripLen: 0.5, gripR: 0.055, guardW: 0.66, tipLen: 0.38,
   });
   great.position.set(0, -0.62, 0.03);   // 주먹 한가운데
-  great.rotation.set(0.3, 0, -0.13);   // 검끝은 위·앞, 몸 바깥으로 살짝
+  great.rotation.set(0.3, 0, -0.18);   // 검끝은 위·앞, 몸 바깥으로 살짝
   rig.swordPivot = great;
   rig.swordPivotBase = 0.3;
   rig.wristLift = 0.7;
@@ -4501,8 +4501,8 @@ export function animateRig(rig, s) {
       if (rig.bothArms) {
         // 두 낫 앞다리를 함께 들어 앞으로 뻗어 내리치는 사마귀
         for (const ar of rig.arms || []) {
-          ar.pivot.rotation.x = -1.0 * wind + 0.8 * hit;
-          ar.pivot.rotation.z = ar.side * (0.35 * wind - 0.5 * hit);
+          ar.pivot.rotation.x = -1.0 * wind + 0.7 * hit;
+          ar.pivot.rotation.z = ar.side * (0.35 * wind - 0.25 * hit);
         }
         for (const k of rig.foreKnees || []) k.node.rotation.x = k.base + 0.35 * wind - 1.15 * hit;
       } else if (swordArm) {
