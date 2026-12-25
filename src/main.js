@@ -1880,9 +1880,32 @@ canvas.addEventListener('wheel', (e) => {
   userZoomed = true;
 }, { passive: false });
 
+// iOS/iPadOS Safari: 핀치(제스처)·멀티터치·더블탭 확대/축소와 dblclick 차단
 ['gesturestart', 'gesturechange', 'gestureend'].forEach((t) => {
-  document.addEventListener(t, (e) => e.preventDefault(), { passive: false });
+  document.addEventListener(t, (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 });
+// 두 손가락 터치 중 브라우저 페이지 자체의 핀치 줌 방지.
+// 전장 카메라 확대·축소는 캔버스 pointer 이벤트로 처리하므로 그대로 동작한다.
+document.addEventListener('touchmove', (e) => {
+  if (e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault();
+}, { passive: false });
+document.addEventListener('dblclick', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+// 더블탭(330ms 이내 같은 자리 두 번째 탭) 확대 방지.
+// 버튼·유닛 카드·목록·패널처럼 빠르게 연속으로 누르는 컨트롤은 그대로 두고 게임 화면(캔버스·빈 배경)만 막는다.
+// 유닛 배치·선택은 pointerup 에서 처리하므로 touchend preventDefault 와 무관하게 동작한다.
+let lastTapAt = 0;
+let lastTapPos = null;
+const TAP_CONTROL = 'button, input, textarea, select, a, label, [role="button"], #dock, .place-bar, .challenge-panel, .battle-hud, .possess-hud, .battle-log, .banner, .modal, .party-fab';
+document.addEventListener('touchend', (e) => {
+  const now = Date.now();
+  const t = e.target;
+  const onControl = !!(t && t.closest && t.closest(TAP_CONTROL));
+  const touch = (e.changedTouches && e.changedTouches[0]) || null;
+  const near = !lastTapPos || !touch || (Math.abs(touch.clientX - lastTapPos.x) < 46 && Math.abs(touch.clientY - lastTapPos.y) < 46);
+  if (!onControl && near && now - lastTapAt < 330 && e.cancelable) e.preventDefault();
+  lastTapAt = now;
+  lastTapPos = touch ? { x: touch.clientX, y: touch.clientY } : null;
+}, { passive: false });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 /* ───────────────────────── 유닛 직접 조종 입력 ───────────────────────── */
